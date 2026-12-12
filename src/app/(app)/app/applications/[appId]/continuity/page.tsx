@@ -89,7 +89,7 @@ export default async function ContinuityPage({ params, searchParams }: PageProps
         <Card className="min-w-0">
           <CardHeader title="Preview" description={`CLAUDE.md with all sections · snapshot #${snap.sequence}`} action={<Badge tone="outline"><FileText className="size-3" />{(context.content.length / 1024).toFixed(1)} KB</Badge>} />
           <CardBody className="prose-nx max-h-[560px] overflow-auto text-sm">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{context.content}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{context.content.replace(/<!--([\s\S]*?)-->/g, (_m, c: string) => `> ${c.trim()}`)}</ReactMarkdown>
           </CardBody>
         </Card>
       </section>

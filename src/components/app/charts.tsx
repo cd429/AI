@@ -23,7 +23,7 @@ export function HBarChart({ data, color = "var(--accent)", height = 220, colorKe
           <XAxis type="number" allowDecimals={false} {...axis} />
           <YAxis type="category" dataKey="name" width={120} {...axis} />
           <Tooltip {...tooltipStyle} />
-          <Bar dataKey="value" radius={[0, 3, 3, 0]} maxBarSize={18}>
+          <Bar isAnimationActive={false} dataKey="value" radius={[0, 3, 3, 0]} maxBarSize={18}>
             {data.map((d) => <Cell key={d.name} fill={colorKey?.[d.key ?? d.name] ?? color} />)}
           </Bar>
         </BarChart>
@@ -42,7 +42,7 @@ export function TrendChart({ data, height = 220 }: { data: { date: string; value
           <XAxis dataKey="date" {...axis} minTickGap={24} />
           <YAxis allowDecimals={false} {...axis} />
           <Tooltip {...tooltipStyle} />
-          <Line type="monotone" dataKey="value" name="changes" stroke="var(--cyan)" strokeWidth={2} dot={false} />
+          <Line isAnimationActive={false} type="monotone" dataKey="value" name="changes" stroke="var(--cyan)" strokeWidth={2} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>

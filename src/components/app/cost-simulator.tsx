@@ -112,7 +112,7 @@ export function CostSimulator() {
                   <XAxis dataKey="name" stroke="var(--text-3)" fontSize={11} tickLine={false} axisLine={false} />
                   <YAxis stroke="var(--text-3)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
                   <Tooltip formatter={(v) => `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`} contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 6, fontSize: 12 }} cursor={{ fill: "var(--surface-2)" }} />
-                  <Bar dataKey="dollars" name="Monthly cost" fill="var(--accent)" radius={[3, 3, 0, 0]} maxBarSize={36} />
+                  <Bar isAnimationActive={false} dataKey="dollars" name="Monthly cost" fill="var(--accent)" radius={[3, 3, 0, 0]} maxBarSize={36} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

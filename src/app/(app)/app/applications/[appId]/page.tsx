@@ -18,13 +18,12 @@ export default async function ApplicationOverview({ params }: PageProps<"/app/ap
   const data = await withUser(ctx.user.id, async (tx) => {
     const app = await getApplication(tx, ctx.org.id, appId);
     if (!app) return null;
-    const [snapshots, latest, risks, used, jobs] = await Promise.all([
-      listSnapshots(tx, appId),
-      latestSnapshots(tx, appId, 1),
-      listRisks(tx, appId),
-      scansThisMonth(tx, ctx.org.id),
-      tx.query("select id, status, error, source, duration_ms, created_at from scan_jobs where application_id = $1 order by created_at desc limit 10", [appId]).then((r) => r.rows),
-    ]);
+    // One transaction = one connection: run queries sequentially.
+    const snapshots = await listSnapshots(tx, appId);
+    const latest = await latestSnapshots(tx, appId, 1);
+    const risks = await listRisks(tx, appId);
+    const used = await scansThisMonth(tx, ctx.org.id);
+    const jobs = (await tx.query("select id, status, error, source, duration_ms, created_at from scan_jobs where application_id = $1 order by created_at desc limit 10", [appId])).rows;
     return { app, snapshots, latest: latest[0] ?? null, risks, used, jobs };
   });
   if (!data) notFound();

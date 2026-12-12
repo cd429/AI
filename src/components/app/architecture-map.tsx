@@ -192,6 +192,7 @@ function Inner({ appId, graph, initialPositions, autoPositions, reviews, risks, 
             nodesConnectable={false}
             fitView
             fitViewOptions={{ padding: 0.2 }}
+            onInit={(instance) => setTimeout(() => instance.fitView({ padding: 0.2 }), 150)}
             minZoom={0.2}
             maxZoom={2}
             proOptions={{ hideAttribution: false }}

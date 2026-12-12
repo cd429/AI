@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { requireOrg, can, hasFeature } from "@/lib/authz";
 import { withUser } from "@/lib/db";
 import { Sidebar } from "@/components/app/sidebar";
@@ -49,7 +50,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             unread={unread}
             mobileLinks={pages.filter((p) => p.group !== "Help" && p.group !== "Actions").map((p) => ({ href: p.href, label: p.label }))}
           />
-          {!ctx.user.emailVerified && <VerifyBanner />}
+          {!ctx.user.emailVerified && <VerifyBanner required={env.requireEmailVerification} />}
           <main id="main" className="flex-1 px-4 py-6 md:px-8">{children}</main>
         </div>
       </div>
