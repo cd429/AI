@@ -56,7 +56,10 @@ sitemap and robots; light theme by default with optional dark mode.
 
 ## Current work
 
-None in progress. Waiting on the founder for hosting accounts and approval to deploy.
+Deploying (approved by the founder on 2026-12-12): Vercel project `nexavryn` (Hobby) builds from
+`main`; database is the Supabase project "Nexavryn" (ca-central-1, Free plan), set up with
+`db/supabase-setup.sql` plus Supabase hardening (public data API roles revoked). Domain:
+nexavryn.app (registered at Cloudflare). Email (Resend) and Stripe are not connected yet.
 
 ## Remaining work (not built yet)
 
