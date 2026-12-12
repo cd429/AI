@@ -11,6 +11,7 @@ any paid AI service and never executes uploaded code.
 |---|---|
 | `DEVELOPMENT_STATUS.md` | What works, feature matrix, test results, known issues, blockers |
 | `FOUNDER_CHECKLIST.md` | Accounts, credentials and approvals needed to launch |
+| `GO_LIVE.md` | Go live using only web dashboards (no terminal) |
 | `DEPLOYMENT.md` | Step-by-step deployment, local setup, monthly cost estimate |
 | `ARCHITECTURE.md` | How the system is built |
 | `docs/ENGINES.md` | Analysis engines, change rules and risk rules |

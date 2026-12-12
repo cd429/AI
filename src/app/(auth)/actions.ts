@@ -104,7 +104,12 @@ export async function resendVerificationAction(): Promise<FormState> {
   if (!user) redirect("/login");
   if (user.emailVerified) return { ok: "Your email is already verified." };
   if (!(await rateLimit(`verify:${user.id}`, 3, 3600))) return { error: "Please wait before requesting another email." };
-  await sendVerification(user.id, user.email);
+  try {
+    await sendVerification(user.id, user.email);
+  } catch (err) {
+    console.error("verification email failed", err instanceof Error ? err.message : err);
+    return { error: "Email could not be sent right now. Please try again later." };
+  }
   return { ok: "Verification email sent." };
 }
 
