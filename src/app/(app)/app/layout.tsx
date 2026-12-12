@@ -1,4 +1,4 @@
-import { requireOrg, can } from "@/lib/authz";
+import { requireOrg, can, hasFeature } from "@/lib/authz";
 import { withUser } from "@/lib/db";
 import { Sidebar } from "@/components/app/sidebar";
 import { Topbar } from "@/components/app/topbar";
@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <ToastProvider>
       <div className="flex min-h-screen">
-        <Sidebar apps={apps} canSeeAudit={can(ctx.role, "audit.read")} isAdmin={ctx.user.isPlatformAdmin} />
+        <Sidebar apps={apps} canSeeAudit={can(ctx.role, "audit.read") && hasFeature(ctx, "auditLog")} isAdmin={ctx.user.isPlatformAdmin} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar
             orgs={ctx.memberships}

@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { requireUser, ORG_COOKIE } from "@/lib/authz";
 import { withUser } from "@/lib/db";
 import { uuid } from "@/lib/validation";
@@ -19,4 +20,5 @@ export async function switchOrgAction(formData: FormData) {
 export async function markAllNotificationsReadAction() {
   const user = await requireUser();
   await withUser(user.id, (tx) => tx.query("update notifications set read_at = now() where user_id = $1 and read_at is null", [user.id]));
+  revalidatePath("/app", "layout");
 }

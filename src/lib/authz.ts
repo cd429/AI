@@ -91,6 +91,11 @@ export async function requirePermission(permission: Permission): Promise<OrgCont
   return ctx;
 }
 
+/** Central entitlement check: plan features come only from src/config/plans.ts. */
+export function hasFeature(ctx: OrgContext, feature: keyof Plan["features"]): boolean {
+  return ctx.plan.features[feature];
+}
+
 export async function requirePlatformAdmin(): Promise<SessionUser> {
   const user = await requireUser();
   if (!user.isPlatformAdmin) redirect("/app");
