@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { formatDate, money } from "@/lib/utils";
+import { formatDate, money, price } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Billing" };
 
@@ -84,7 +84,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/app/bill
               <Card key={p.id} className={current ? "border-accent" : undefined}>
                 <CardBody className="flex h-full flex-col gap-3">
                   <div className="flex items-center justify-between"><h3 className="font-semibold">{p.name}</h3>{current && <Badge tone="accent">Current</Badge>}</div>
-                  <div className="font-mono text-2xl font-semibold">{p.priceMonthlyCents === null ? "Custom" : money(p.priceMonthlyCents)}<span className="text-sm font-normal text-fg-3">{p.priceMonthlyCents ? "/mo" : ""}</span></div>
+                  <div className="font-mono text-2xl font-semibold">{p.priceMonthlyCents === null ? "Custom" : price(p.priceMonthlyCents)}<span className="text-sm font-normal text-fg-3">{p.priceMonthlyCents ? "/mo" : ""}</span></div>
                   <p className="text-sm text-fg-2">{p.blurb}</p>
                   <ul className="flex-1 space-y-1 text-sm">{p.highlights.map((h) => <li key={h} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-success" />{h}</li>)}</ul>
                   {p.comingSoon.length > 0 && <p className="text-xs text-fg-3">Planned: {p.comingSoon.join(", ")}</p>}

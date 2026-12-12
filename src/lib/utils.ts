@@ -31,3 +31,8 @@ export function formatBytes(n: number): string {
 export function money(cents: number, opts: { compact?: boolean } = {}): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: Math.abs(cents) >= 100000 || opts.compact ? 0 : 2, notation: opts.compact && Math.abs(cents) >= 10_000_000 ? "compact" : "standard" }).format(cents / 100);
 }
+
+/** Whole-dollar price for plan cards, e.g. "$19". */
+export function price(cents: number): string {
+  return "$" + Math.round(cents / 100).toLocaleString("en-US");
+}
