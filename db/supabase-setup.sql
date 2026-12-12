@@ -472,6 +472,17 @@ create table if not exists schema_migrations (
   name text primary key, applied_at timestamptz not null default now());
 insert into schema_migrations (name) values ('0001_foundation.sql') on conflict do nothing;
 
+-- Supabase hardening: the app never uses Supabase's public data API roles.
+alter table schema_migrations enable row level security;
+do $x$ begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on all tables in schema public from anon, authenticated;
+    revoke all on all sequences in schema public from anon, authenticated;
+    revoke execute on all functions in schema public from anon, authenticated, public;
+    grant execute on all functions in schema public to nexavryn_app;
+  end if;
+end $x$;
+
 commit;
 
 alter role nexavryn_app with login password 'CHANGE_ME_TO_A_LONG_RANDOM_PASSWORD';
