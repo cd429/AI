@@ -5,7 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { can, requireOrg } from "@/lib/authz";
 import { withUser } from "@/lib/db";
 import { getApplication, listRisks } from "@/lib/data/apps";
-import { Card, CardBody, CardHeader, Stat } from "@/components/ui/card";
+import { Card, CardBody, Stat } from "@/components/ui/card";
 import { Badge, SeverityBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty";
 import { buttonVariants } from "@/components/ui/button";
@@ -41,7 +41,7 @@ export default async function RisksPage({ params, searchParams }: PageProps<"/ap
   return (
     <div className="space-y-4">
       <p className="text-sm text-fg-2">Evidence-based operational rules covering documentation, ownership and configuration hygiene. This is <strong>not</strong> a penetration test, vulnerability scan or security certification.</p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
         <Stat label="Open" value={open.length} tone={open.length ? "warning" : "success"} />
         <Stat label="High / critical open" value={open.filter((r) => r.severity === "high" || r.severity === "critical").length} tone={open.some((r) => r.severity === "high" || r.severity === "critical") ? "critical" : "default"} />
         <Stat label="Accepted" value={risks.filter((r) => r.status === "accepted").length} />
@@ -69,7 +69,6 @@ export default async function RisksPage({ params, searchParams }: PageProps<"/ap
                     <Badge tone={CLASS_LABEL[r.classification]?.tone ?? "neutral"}>{CLASS_LABEL[r.classification]?.label ?? r.classification}</Badge>
                     <span>Detected {formatDate(r.detected_at)}</span>
                     {r.resolved_at && <span>· Resolved {formatDate(r.resolved_at)}</span>}
-                    <span>· rule <code className="font-mono">{r.rule_id}</code></span>
                   </div>
                 </div>
                 <Badge tone={r.status === "open" ? "warning" : r.status === "resolved" ? "success" : "neutral"}>{r.status}</Badge>
@@ -79,17 +78,22 @@ export default async function RisksPage({ params, searchParams }: PageProps<"/ap
                 {r.recommendation && <p className="text-sm"><span className="text-fg-3">Recommended next action: </span>{r.recommendation}</p>}
                 {r.evidence.length > 0 && <div className="text-xs"><span className="text-fg-3">Evidence: </span>{r.evidence.map((e, i) => <span key={i} className="mr-2 font-mono">{e.path}{e.excerpt ? ` (${e.excerpt})` : ""}</span>)}</div>}
                 {r.status_reason && <p className="text-xs text-fg-3">Decision note: {r.status_reason}</p>}
-                <div className="border-t border-border pt-3"><RiskStatusForm appId={app.id} riskId={r.id} status={r.status} reason={r.status_reason} owner={r.owner} disabled={!canReview} /></div>
+                {canReview && (
+                  <details className="border-t border-border pt-3">
+                    <summary className="cursor-pointer text-sm font-medium text-accent">Update status</summary>
+                    <div className="pt-3"><RiskStatusForm appId={app.id} riskId={r.id} status={r.status} reason={r.status_reason} owner={r.owner} disabled={!canReview} /></div>
+                  </details>
+                )}
               </CardBody>
             </Card>
           ))}
         </div>
       )}
       {canReview && (
-        <Card>
-          <CardHeader title="Report a risk" description="Record an issue your team knows about. It stays separate from automated findings." />
-          <CardBody><ReportRiskForm appId={app.id} /></CardBody>
-        </Card>
+        <details className="rounded-xl border border-border bg-surface px-5 py-4 shadow-[var(--shadow)]">
+          <summary className="cursor-pointer text-sm font-medium">Report a risk your team knows about</summary>
+          <div className="pt-4"><ReportRiskForm appId={app.id} /></div>
+        </details>
       )}
     </div>
   );

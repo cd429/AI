@@ -18,7 +18,7 @@ const PATTERNS: { name: string; re: RegExp }[] = [
 
 // KEY=value / KEY: "value" where the key name looks secret.
 const ASSIGNMENT =
-  /\b([A-Z0-9_]*(SECRET|TOKEN|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY|ACCESS_KEY|CLIENT_SECRET|DATABASE_URL|CONNECTION_STRING|DSN)[A-Z0-9_]*)(\s*[:=]\s*)(["']?)([^\s"'`]{4,})\4/g;
+  /\b([A-Z0-9_]*(SECRET|TOKEN|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY|ACCESS_KEY|CLIENT_SECRET|DATABASE_URL|CONNECTION_STRING|DSN)[A-Z0-9_]*)(\s*[:=]\s*)(["']?)(?!process\.env|import\.meta|env\(|\d+\b)([^\s"'`;,)]{4,})\4/g;
 
 export function redact(input: string): string {
   let out = input;
