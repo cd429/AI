@@ -25,7 +25,8 @@ async function shot(page, path, name, opts = {}) {
   console.log("shot", name, page.url());
 }
 
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: process.env.THEME === "dark" ? "dark" : "light" });
+if (process.env.THEME === "dark") await ctx.addInitScript(() => localStorage.setItem("nx-theme", "dark"));
 const page = await newPage(ctx);
 
 if (which === "public" || which === "all") {

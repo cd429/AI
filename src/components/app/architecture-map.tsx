@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  Background, Controls, MiniMap, ReactFlow, ReactFlowProvider, Handle, Position, MarkerType,
-  useEdgesState, useNodesState, useReactFlow, type Edge, type Node, type NodeProps,
+  Background, Controls, ReactFlow, ReactFlowProvider, Handle, Position, MarkerType,
+  useEdgesState, useNodesInitialized, useNodesState, useReactFlow, type Edge, type Node, type NodeProps,
 } from "@xyflow/react";
 import { toPng, toSvg } from "html-to-image";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -108,9 +108,17 @@ function Inner({ appId, graph, initialPositions, autoPositions, reviews, risks, 
     setEdges(baseEdges.map((e) => {
       const s = graph.nodes.find((n) => n.id === e.source);
       const t = graph.nodes.find((n) => n.id === e.target);
-      return { ...e, hidden: (!!s && hidden.has(s.category)) || (!!t && hidden.has(t.category)) };
+      // Edge labels only for the selected component, to keep the map readable.
+      const focus = !!selected && (e.source === selected || e.target === selected);
+      return { ...e, label: focus ? e.label : undefined, hidden: (!!s && hidden.has(s.category)) || (!!t && hidden.has(t.category)) };
     }));
-  }, [query, hidden, setNodes, setEdges, baseEdges, graph]);
+  }, [query, hidden, setNodes, setEdges, baseEdges, graph, selected]);
+
+  // Fit the whole map once node sizes are known (fitView on mount runs too early).
+  const initialized = useNodesInitialized();
+  useEffect(() => {
+    if (initialized) requestAnimationFrame(() => flow.fitView({ padding: 0.15 }));
+  }, [initialized, flow]);
 
   useEffect(() => {
     const onFs = () => setFullscreen(!!document.fullscreenElement);
@@ -192,14 +200,12 @@ function Inner({ appId, graph, initialPositions, autoPositions, reviews, risks, 
             nodesConnectable={false}
             fitView
             fitViewOptions={{ padding: 0.2 }}
-            onInit={(instance) => setTimeout(() => instance.fitView({ padding: 0.2 }), 150)}
             minZoom={0.2}
             maxZoom={2}
             proOptions={{ hideAttribution: false }}
           >
             <Background gap={24} color="var(--border)" />
             <Controls showInteractive={false} />
-            <MiniMap pannable zoomable nodeColor={(n) => COLORS[(n.data as NodeData).node.category]} maskColor="rgba(9,13,20,0.6)" />
           </ReactFlow>
         </div>
         {sel && (

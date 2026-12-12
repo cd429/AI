@@ -5,7 +5,7 @@ export const APP_ICONS = { box: Box, shield: Shield, globe: Globe, rocket: Rocke
 export function AppIcon({ icon }: { icon: string }) {
   const Icon = APP_ICONS[icon as keyof typeof APP_ICONS] ?? Box;
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 text-accent">
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
       <Icon className="size-4" aria-hidden />
     </span>
   );

@@ -11,19 +11,19 @@ const tones = {
 } as const;
 
 export function Badge({ tone = "neutral", className, ...props }: React.HTMLAttributes<HTMLSpanElement> & { tone?: keyof typeof tones }) {
-  return <span className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium leading-none", tones[tone], className)} {...props} />;
+  return <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-4", tones[tone], className)} {...props} />;
 }
 
 export const SEVERITY_TONE = {
   critical: "critical",
   high: "critical",
   moderate: "warning",
-  low: "accent",
+  low: "neutral",
   informational: "neutral",
 } as const;
 
 export function SeverityBadge({ severity }: { severity: keyof typeof SEVERITY_TONE }) {
-  return <Badge tone={SEVERITY_TONE[severity]} className="uppercase tracking-wide">{severity === "informational" ? "info" : severity}</Badge>;
+  return <Badge tone={SEVERITY_TONE[severity]} className="min-w-[4.5rem] justify-center capitalize">{severity === "informational" ? "Info" : severity}</Badge>;
 }
 
 export function EvidenceBadge({ classification }: { classification: string }) {

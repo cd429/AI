@@ -1,5 +1,5 @@
 import { env } from "@/lib/env";
-import { requireOrg, can, hasFeature } from "@/lib/authz";
+import { requireOrg } from "@/lib/authz";
 import { withUser } from "@/lib/db";
 import { Sidebar } from "@/components/app/sidebar";
 import { Topbar } from "@/components/app/topbar";
@@ -40,7 +40,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <ToastProvider>
       <div className="flex min-h-screen">
-        <Sidebar apps={apps} canSeeAudit={can(ctx.role, "audit.read") && hasFeature(ctx, "auditLog")} isAdmin={ctx.user.isPlatformAdmin} />
+        <Sidebar apps={apps} isAdmin={ctx.user.isPlatformAdmin} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar
             orgs={ctx.memberships}
@@ -48,10 +48,13 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             email={ctx.user.email}
             displayName={ctx.user.displayName}
             unread={unread}
-            mobileLinks={pages.filter((p) => p.group !== "Help" && p.group !== "Actions").map((p) => ({ href: p.href, label: p.label }))}
+            mobileLinks={[
+              { href: "/app", label: "Home" }, { href: "/app/applications", label: "Applications" }, { href: "/app/cost", label: "Cost planner" },
+              { href: "/app/activity", label: "Activity" }, { href: "/app/settings", label: "Settings" }, { href: "/app/billing", label: "Plan & billing" },
+            ]}
           />
           {!ctx.user.emailVerified && <VerifyBanner required={env.requireEmailVerification} />}
-          <main id="main" className="flex-1 px-4 py-6 md:px-8">{children}</main>
+          <main id="main" className="flex-1 px-4 py-8 md:px-10">{children}</main>
         </div>
       </div>
       <CommandPalette commands={[...pages, ...appCommands]} />

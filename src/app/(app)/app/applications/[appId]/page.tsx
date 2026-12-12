@@ -40,12 +40,10 @@ export default async function ApplicationOverview({ params }: PageProps<"/app/ap
   return (
     <div className="space-y-4">
       {b ? (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <Stat label="Technologies" value={b.technologies.length} />
-          <Stat label="Dependencies" value={b.dependencies.length} />
-          <Stat label="API routes" value={b.routes.filter((r) => r.kind === "api").length} />
-          <Stat label="DB tables" value={b.database.tables.length} />
-          <Stat label="Env variables" value={b.envVars.filter((e) => !e.platformProvided).length} />
+          <Stat label="Database tables" value={b.database.tables.length} />
+          <Stat label="Snapshots" value={snapshots.length} />
           <Stat label="Open risks" value={openRisks.length} tone={openRisks.some((r) => r.severity === "high" || r.severity === "critical") ? "critical" : openRisks.length ? "warning" : "success"} />
         </div>
       ) : null}

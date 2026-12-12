@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-const field = "w-full rounded-md border border-border bg-bg-2 px-3 text-sm text-fg placeholder:text-fg-3 transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 disabled:opacity-60";
+const field = "w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-3 transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 disabled:opacity-60";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => (
   <input ref={ref} className={cn(field, "h-9", className)} {...props} />

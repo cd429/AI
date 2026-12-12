@@ -7,14 +7,15 @@ import { cn } from "@/lib/utils";
 type Theme = "dark" | "light" | "system";
 
 function apply(t: Theme) {
-  const light = t === "light" || (t === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
-  document.documentElement.classList.toggle("light", light);
+  const dark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
   useEffect(() => {
-    const saved = (localStorage.getItem("nx-theme") as Theme | null) ?? "dark";
+    const saved = (localStorage.getItem("nx-theme") as Theme | null) ?? "light";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the saved preference after hydration
     setTheme(saved);
   }, []);
   const choose = (t: Theme) => {
@@ -23,8 +24,8 @@ export function ThemeToggle({ className }: { className?: string }) {
     apply(t);
   };
   const options: { t: Theme; icon: typeof Sun; label: string }[] = [
-    { t: "dark", icon: Moon, label: "Dark theme" },
     { t: "light", icon: Sun, label: "Light theme" },
+    { t: "dark", icon: Moon, label: "Dark theme" },
     { t: "system", icon: Monitor, label: "System theme" },
   ];
   return (

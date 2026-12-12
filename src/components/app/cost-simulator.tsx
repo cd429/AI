@@ -150,9 +150,9 @@ export function CostSimulator() {
 
 function Metric({ label, value, tone }: { label: string; value: string; tone?: "critical" | "success" }) {
   return (
-    <div className="rounded-lg border border-border bg-surface px-4 py-3">
+    <div className="rounded-xl border border-border bg-surface px-4 py-3">
       <div className="text-xs text-fg-2">{label}</div>
-      <div className={`mt-1 font-mono text-lg font-semibold tabular-nums ${tone === "critical" ? "text-critical" : tone === "success" ? "text-success" : ""}`}>{value}</div>
+      <div className={`mt-1 text-lg font-semibold tabular-nums ${tone === "critical" ? "text-critical" : tone === "success" ? "text-success" : ""}`}>{value}</div>
     </div>
   );
 }

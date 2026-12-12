@@ -21,7 +21,7 @@ export function AppTabs({ appId }: { appId: string }) {
       {tabs.map((t) => {
         const active = t.href === base ? pathname === base : pathname.startsWith(t.href);
         return (
-          <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cn("whitespace-nowrap border-b-2 border-transparent px-3 pb-2.5 pt-1 text-sm text-fg-2 hover:text-fg", active && "border-accent text-fg")}>
+          <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cn("whitespace-nowrap border-b-2 border-transparent px-3 pb-3 pt-1 text-sm text-fg-3 hover:text-fg", active && "border-accent font-medium text-fg")}>
             {t.label}
           </Link>
         );

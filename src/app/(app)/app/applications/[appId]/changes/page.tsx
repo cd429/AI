@@ -6,7 +6,7 @@ import { can, requireOrg } from "@/lib/authz";
 import { withUser } from "@/lib/db";
 import { getApplication, getSnapshot, listChanges, listSnapshots } from "@/lib/data/apps";
 import { compareBlueprints, DELTA_RULES, summariseChanges } from "@/engine/delta";
-import { Card, CardBody, CardHeader, Stat } from "@/components/ui/card";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge, SeverityBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty";
 import { buttonVariants } from "@/components/ui/button";
@@ -61,7 +61,9 @@ export default async function ChangesPage({ params, searchParams }: PageProps<"/
 
   return (
     <div className="space-y-4">
-      <form className="flex flex-wrap items-end gap-2 text-xs">
+      <details className="rounded-xl border border-border bg-surface px-4 py-3 shadow-[var(--shadow)]" open={!!(severity || category || review)}>
+      <summary className="cursor-pointer text-sm font-medium text-fg-2">Choose snapshots, filter and download</summary>
+      <form className="mt-3 flex flex-wrap items-end gap-2 text-xs">
         <label className="text-fg-3">Base snapshot
           <select name="base" defaultValue={base.id} className="mt-1 block h-8 rounded-md border border-border bg-surface px-2 text-fg">{snapshots.map((s) => <option key={s.id} value={s.id}>#{s.sequence} — {s.label}</option>)}</select>
         </label>
@@ -84,14 +86,14 @@ export default async function ChangesPage({ params, searchParams }: PageProps<"/
           <a href={`/api/applications/${app.id}/export?${qs}&format=json`} className={buttonVariants({ variant: "secondary", size: "sm" })}><Download />JSON</a>
         </div>
       </form>
+      </details>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-        <Stat label="Total changes" value={summary.total} />
-        {SEVERITIES.map((s) => <Stat key={s} label={s} value={summary.bySeverity[s]} tone={s === "critical" || s === "high" ? (summary.bySeverity[s] ? "critical" : "default") : s === "moderate" && summary.bySeverity[s] ? "warning" : "default"} />)}
-      </div>
+      <p className="text-[15px] text-fg-2">
+        <span className="font-semibold text-fg">{summary.total} change{summary.total === 1 ? "" : "s"}</span> between #{base.sequence} and #{target.sequence}
+        {summary.total > 0 && <>: {SEVERITIES.filter((s) => summary.bySeverity[s]).map((s) => `${summary.bySeverity[s]} ${s === "informational" ? "info" : s}`).join(", ")}.</>}
+      </p>
 
       {computed && <p className="rounded-md border border-border bg-surface-2 px-3 py-2 text-xs text-fg-2">These snapshots are not consecutive, so this comparison was computed on demand and is not stored. Review status is tracked on consecutive snapshot pairs.</p>}
-      <p className="text-xs text-fg-3">Comparing #{base.sequence} ({formatDate(base.created_at, true)}) → #{target.sequence} ({formatDate(target.created_at, true)}). Severity follows NEXAVRYN&apos;s documented rules; a detected change is not a vulnerability or an incident, and NEXAVRYN does not claim a change broke anything.</p>
 
       {filtered.length === 0 ? (
         <Card><CardBody className="py-10 text-center text-sm text-fg-3">{rows.length ? "No changes match these filters." : "No differences between these snapshots."}</CardBody></Card>
@@ -101,11 +103,11 @@ export default async function ChangesPage({ params, searchParams }: PageProps<"/
             {filtered.map((c) => (
               <li key={c.key}>
                 <details className="group">
-                  <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                  <summary className="flex cursor-pointer items-center gap-3 px-5 py-3.5 hover:bg-surface-2">
                     <SeverityBadge severity={c.severity} />
                     <span className="min-w-0 flex-1 truncate text-sm">{c.title}</span>
-                    <Badge tone="outline" className="hidden sm:inline-flex">{c.category.replace(/_/g, " ")}</Badge>
-                    <Badge tone={c.review === "reviewed" ? "success" : c.review === "acknowledged" ? "accent" : "neutral"}>{c.review}</Badge>
+                    <span className="hidden text-xs text-fg-3 sm:inline">{c.category.replace(/_/g, " ")}</span>
+                    {c.review !== "new" && <Badge tone={c.review === "reviewed" ? "success" : "accent"}>{c.review}</Badge>}
                   </summary>
                   <div className="space-y-3 border-t border-border bg-bg-2 px-4 py-3">
                     <p className="text-sm text-fg-2"><span className="text-fg-3">Potential impact: </span>{c.impact}</p>
@@ -127,6 +129,7 @@ export default async function ChangesPage({ params, searchParams }: PageProps<"/
         <CardHeader title="Notification preferences" />
         <CardBody className="text-sm text-fg-2">Every member receives an in-app notification when a scan completes and when high or critical changes are detected (one per snapshot, never duplicated). Email and digest delivery are planned and not active yet.</CardBody>
       </Card>
+      <p className="text-xs text-fg-3">Comparing #{base.sequence} ({formatDate(base.created_at, true)}) with #{target.sequence} ({formatDate(target.created_at, true)}). Severity follows documented rules. A detected change is not a vulnerability or an incident.</p>
     </div>
   );
 }

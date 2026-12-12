@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-lg border border-border bg-surface", className)} {...props} />;
+  return <div className={cn("rounded-xl border border-border bg-surface shadow-[var(--shadow)]", className)} {...props} />;
 }
 
 export function CardHeader({ title, description, action, className }: { title: React.ReactNode; description?: React.ReactNode; action?: React.ReactNode; className?: string }) {
@@ -24,9 +24,9 @@ export function CardBody({ className, ...props }: React.HTMLAttributes<HTMLDivEl
 export function Stat({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "default" | "warning" | "critical" | "success" }) {
   const color = tone === "critical" ? "text-critical" : tone === "warning" ? "text-warning" : tone === "success" ? "text-success" : "text-fg";
   return (
-    <div className="rounded-lg border border-border bg-surface px-4 py-3">
+    <div className="rounded-xl border border-border bg-surface px-4 py-3.5 shadow-[var(--shadow)]">
       <div className="text-xs text-fg-2">{label}</div>
-      <div className={cn("mt-1 font-mono text-2xl font-semibold tabular-nums", color)}>{value}</div>
+      <div className={cn("mt-1 text-2xl font-semibold tabular-nums tracking-tight", color)}>{value}</div>
       {hint ? <div className="mt-0.5 text-xs text-fg-3">{hint}</div> : null}
     </div>
   );

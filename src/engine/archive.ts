@@ -159,7 +159,6 @@ function readCentralDirectory(buf: Uint8Array, limits: ArchiveLimits): CentralEn
 /** Returns a normalised relative path, or null with a reason when unsafe. */
 export function normaliseEntryName(raw: string, limits: ArchiveLimits = DEFAULT_LIMITS): { path: string } | { reason: string } {
   if (raw.length === 0) return { reason: "empty name" };
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(raw)) return { reason: "control characters in name" };
   const name = raw.replace(/\\/g, "/");
   if (name.startsWith("/") || /^[a-zA-Z]:/.test(name)) return { reason: "absolute path" };

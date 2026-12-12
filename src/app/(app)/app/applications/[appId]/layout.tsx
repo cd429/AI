@@ -12,7 +12,7 @@ export default async function ApplicationLayout({ children, params }: LayoutProp
   const app = await withUser(ctx.user.id, (tx) => getApplication(tx, ctx.org.id, appId));
   if (!app) notFound();
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="mx-auto max-w-6xl">
       <div className="mb-4 flex items-center gap-3">
         <AppIcon icon={app.icon} />
         <div className="min-w-0">

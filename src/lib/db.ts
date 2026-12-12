@@ -13,7 +13,11 @@ function pool(): Pool {
       max: Number(process.env.DATABASE_POOL_MAX ?? 5),
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 8_000,
-      ssl: /sslmode=require|supabase\.(co|com)/.test(env.databaseUrl) ? { rejectUnauthorized: false } : undefined,
+      // TLS: verify against DATABASE_CA_CERT (PEM, e.g. Supabase's CA) when provided;
+      // otherwise encrypt without certificate verification (documented in SECURITY.md).
+      ssl: /sslmode=require|supabase\.(co|com)/.test(env.databaseUrl)
+        ? process.env.DATABASE_CA_CERT ? { ca: process.env.DATABASE_CA_CERT.replace(/\\n/g, "\n"), rejectUnauthorized: true } : { rejectUnauthorized: false }
+        : undefined,
     });
   }
   return globalForPool.__nxPool;

@@ -16,10 +16,10 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: `${brand.name} — ${brand.tagline}`, description: brand.description },
 };
 
-export const viewport: Viewport = { themeColor: "#090D14", colorScheme: "dark light" };
+export const viewport: Viewport = { themeColor: "#f7f8fa", colorScheme: "light dark" };
 
 // Applies the saved theme before first paint to avoid a flash.
-const themeScript = `try{var t=localStorage.getItem('nx-theme');if(t==='light'||(t==='system'&&matchMedia('(prefers-color-scheme: light)').matches)){document.documentElement.classList.add('light')}}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('nx-theme');if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;

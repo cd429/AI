@@ -40,9 +40,11 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
   useEffect(() => {
     if (open) {
       dialog.current?.showModal();
-      setQ("");
-      setIndex(0);
-      setTimeout(() => input.current?.focus(), 0);
+      setTimeout(() => {
+        setQ("");
+        setIndex(0);
+        input.current?.focus();
+      }, 0);
     } else dialog.current?.close();
   }, [open]);
 
@@ -121,11 +123,11 @@ export function CommandTrigger() {
   return (
     <button
       onClick={() => window.dispatchEvent(new Event("nx:open-command"))}
-      className="flex h-8 w-full max-w-xs items-center gap-2 rounded-md border border-border bg-bg-2 px-2.5 text-xs text-fg-3 hover:border-border-strong hover:text-fg-2"
+      className="flex h-9 w-full max-w-sm items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-fg-3 hover:border-border-strong hover:text-fg-2"
       aria-label="Open search (Ctrl+K)"
     >
       <Search className="size-3.5" />
-      <span className="flex-1 text-left">Search…</span>
+      <span className="flex-1 text-left">Search or jump to…</span>
       <kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd>
     </button>
   );

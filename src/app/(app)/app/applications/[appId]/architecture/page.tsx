@@ -29,8 +29,8 @@ export default async function ArchitecturePage({ params }: PageProps<"/app/appli
   for (const [k, v] of data.reviews) reviews[k] = v.status;
   return (
     <div>
-      <p className="mb-3 text-sm text-fg-2">
-        Generated from snapshot #{data.snap.sequence}. Nodes come only from detected components; solid edges are supported by repository evidence, dashed edges are inferred. Select a node for evidence, ownership and risks.
+      <p className="mb-4 text-[15px] text-fg-2">
+        How your app fits together, from snapshot #{data.snap.sequence}. Solid lines are backed by code evidence; dashed lines are inferred. Click a box for details.
       </p>
       <ArchitectureMap
         appId={appId}
