@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
+import { PurposeChip } from "./PurposeChip";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bell, BookOpen, MessagesSquare, TableProperties, Network, SquareTerminal, Compass, Database, FileText, GitBranch, Globe2, HelpCircle, LogOut, Map as MapIcon, Search, Settings, Sparkles, Clock3, Wrench,
+  Bell, BookOpen, MessagesSquare, TableProperties, Network, SquareTerminal, Compass, Database, FileText, GitBranch, Globe2, HelpCircle, LogOut, Map as MapIcon, Search, Settings, ShieldCheck, Sparkles, Clock3, Wrench,
 } from "lucide-react";
 import { useApp } from "./AppContext";
 import { Logo } from "./Logo";
@@ -27,7 +28,8 @@ const TOOLS = [
   { href: "/alerts", label: "Alerts", icon: Bell, key: "a" },
 ];
 const MISC = [
-  { href: "/sources", label: "Providers", icon: Database, key: "o" },
+  { href: "/sources", label: "Data Sources", icon: Database, key: "o" },
+  { href: "/governance", label: "Governance", icon: ShieldCheck, key: "y" },
   { href: "/settings", label: "Settings", icon: Settings, key: "," },
   { href: "/help", label: "Help", icon: HelpCircle, key: "h" },
   { href: "/start", label: "Getting started", icon: Globe2, key: "" },
@@ -161,6 +163,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <button type="button" className="kbd" onClick={() => setPalette(true)} aria-label="Ctrl K: open command palette" style={{ cursor: "pointer", minHeight: 24, minWidth: 44 }}>Ctrl K</button>
         </form>
         <div className="status-chips">
+          {live && <PurposeChip />}
           {caps?.synthetic && <span className="badge training" title="Every record in this workspace is fictional.">Training • Fictional</span>}
           <Link href="/sources" className={`badge ${caps && !caps.synthetic && caps.sources.failing ? "warn" : ""}`} title={caps?.collection.reason} style={{ textDecoration: "none" }}>
             <span className="dot" aria-hidden />
@@ -188,9 +191,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <span className="tip" aria-hidden>Tools</span>
         </button>
         <div className="spacer" />
-        <Link href="/sources" className="rail-extra" aria-current={path === "/sources" || path.startsWith("/sources/") ? "page" : undefined} aria-label="Providers">
+        <Link href="/sources" className="rail-extra" aria-current={path === "/sources" || path.startsWith("/sources/") ? "page" : undefined} aria-label="Data Sources">
           <Database size={20} aria-hidden />
-          <span className="tip" aria-hidden>Sources</span>
+          <span className="tip" aria-hidden>Data Sources</span>
+        </Link>
+        <Link href="/governance" className="rail-extra" aria-current={path === "/governance" ? "page" : undefined} aria-label="Governance">
+          <ShieldCheck size={20} aria-hidden />
+          <span className="tip" aria-hidden>Governance</span>
         </Link>
         <Link href="/settings" className="rail-extra" aria-current={path === "/settings" ? "page" : undefined} aria-label="Settings">
           <Settings size={20} aria-hidden />

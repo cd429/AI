@@ -7,6 +7,9 @@ import { getContext, type RequestContext } from "./context";
 import { CSRF_COOKIE } from "./auth";
 import { env } from "./env";
 import { rateLimit } from "./rate-limit";
+import { requestStore } from "./request-store";
+import type { Perm } from "@/modules/governance/permissions";
+import { requirePerm } from "@/modules/governance/guard";
 
 type Handler<P> = (args: { req: NextRequest; ctx: RequestContext; params: P; requestId: string }) => Promise<unknown>;
 
@@ -16,7 +19,11 @@ export interface RouteOpts {
   requireAuth?: boolean;
   maxBodyBytes?: number;
   rate?: { key: string; limit: number; windowSec: number };
+  /** Permission required for this route (role-based, per workspace). */
+  perm?: Perm;
 }
+
+export { requirePerm };
 
 function errorResponse(e: unknown, requestId: string) {
   const err =
@@ -62,8 +69,10 @@ export function route<P = Record<string, string>>(opts: RouteOpts, handler: Hand
         const ok = rateLimit(`${opts.rate.key}:${ctx?.workspaceId ?? "public"}`, opts.rate.limit, opts.rate.windowSec);
         if (!ok) throw new AppError("rate_limited", "Too many requests; wait a moment.", { retryable: true });
       }
+      if (opts.perm && ctx) requirePerm(ctx, opts.perm);
       const params = segment?.params ? await segment.params : ({} as P);
-      const out = await handler({ req, ctx, params, requestId });
+      const facts = { role: ctx?.role ?? null, purpose: ctx?.purpose ?? null, caseRef: ctx?.caseRef ?? null };
+      const out = await requestStore.run(facts, () => handler({ req, ctx, params, requestId }));
       if (out instanceof Response) {
         out.headers.set("x-request-id", requestId);
         return out;

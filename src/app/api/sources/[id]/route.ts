@@ -6,7 +6,7 @@ import { audit } from "@/lib/audit";
 import { manifest } from "@/modules/sources/registry";
 export const dynamic = "force-dynamic";
 const B = z.object({ enabled: z.boolean().optional(), approve: z.boolean().optional(), rightsAck: z.boolean().optional(), simulatedOutage: z.boolean().optional() });
-export const PATCH = route<{ id: string }>({ write: true }, async ({ req, ctx, params }) => {
+export const PATCH = route<{ id: string }>({ write: true, perm: "manage_sources" }, async ({ req, ctx, params }) => {
   const m = manifest(params.id);
   if (!m) throw new AppError("not_found", "Unknown source.");
   const b = await body(req, B);

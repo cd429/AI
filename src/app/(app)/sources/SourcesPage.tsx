@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useApi } from "@/components/hooks";
 import { useApp } from "@/components/AppContext";
 import { api } from "@/components/api";
@@ -30,11 +30,13 @@ function queryTypes(s: Src): string {
 
 type Src = {
   manifest: { id: string; name: string; tier: string; category: string; access: string; reviewState: string; runnable: boolean; cannot?: string; docsUrl?: string; termsUrl?: string; rights: { excerpt: boolean; export: boolean; cache: boolean; modelProcessing?: boolean }; cadenceSec: number; description?: string; publisherType?: string; credentialNames: string[]; rateLimit?: string; hosts?: string[]; approvedUse?: string; capabilities?: { keywordSearch: string; dateFilter: string; geographic: string; history: string; language: string } };
-  state: string; inMode: boolean;
+  state: string; inMode: boolean; availability?: string;
+  profile?: { integration: string; auth: string; credentialsConfigured: boolean; licensing: string; permittedPurposes: string; usageLimits: string; cost: string; connectable: boolean };
   config: { enabled: boolean; approvedAt: string | null; simulatedOutage: boolean; lastAttemptAt: string | null; lastSuccessAt: string | null; lastStatus: string; lastError: string | null; itemCount: number; nextEligibleAt: string | null } | null;
   lastRun: { status: string; started_at: string; fetched: number; inserted: number; updated: number; quarantined: number; error_msg: string | null } | null;
   quarantined: number;
 };
+const INTEGRATION: Record<string, string> = { "government-open-data": "Government open-data API", "official-rest": "Official REST API", "commercial-licensed": "Commercially licensed", "agency-rms": "Agency RMS", "external-portal": "External investigative portal", "agency-dataset": "Agency-owned dataset", community: "Public social platform", publisher: "Publisher feed", fixture: "Training fixture (fictional)" };
 const cls = (s: string) => (/^Current/.test(s) ? "ok" : /Error|Degraded/.test(s) ? "error" : /Stale|Rate|Cached|Awaiting|Recent/.test(s) ? "warn" : "");
 
 export function SourcesPage() {
@@ -42,6 +44,8 @@ export function SourcesPage() {
   const { data, error, loading, reload } = useApi<Src[]>("/api/sources");
   const [filter, setFilter] = useState<"all" | "runnable" | "off">("all");
   const [ack, setAck] = useState<string | null>(null);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const live = caps?.mode === "public-research";
   const patch = async (id: string, b: Record<string, unknown>, msg: string) => {
     try { await api(`/api/sources/${id}`, { method: "PATCH", body: b }); toast(msg); await reload(); await refreshCaps(); } catch (e) { toast((e as Error).message, "error"); }
@@ -51,7 +55,7 @@ export function SourcesPage() {
   return (
     <div className="page" style={{ maxWidth: 1260 }}>
       <div className="page-head">
-        <div><h1>Providers</h1><p>Every connector, what it can be asked, its access limits and its real state. Nothing shows as “Current” until it has actually been fetched. Restricted agency systems are listed only to say they are not connected.</p></div>
+        <div><h1>Data Sources</h1><p>Every provider adapter: connection status, authentication, licensing, permitted purposes, usage limits, cost and availability. Providers without valid credentials or authorization show <strong>Not Connected</strong>; nothing is simulated.</p></div>
         <span className="spacer" />
         {live && (
           <button className="btn" onClick={async () => { try { await api("/api/sources/pause", { body: { paused: !caps?.collection.paused } }); await refreshCaps(); toast(caps?.collection.paused ? "Collection resumed." : "All external collection paused."); } catch (e) { toast((e as Error).message, "error"); } }}>
@@ -69,18 +73,19 @@ export function SourcesPage() {
       <div className="card" style={{ padding: 0, overflowX: "auto" }}>
         <table className="table">
           <caption className="sr-only">Sources and their state</caption>
-          <thead><tr><th scope="col">Provider</th><th scope="col">Connection</th><th scope="col">Query types</th><th scope="col">Access &amp; restrictions</th><th scope="col">Last successful retrieval</th><th scope="col">Controls</th></tr></thead>
+          <thead><tr><th scope="col">Provider</th><th scope="col">Connection</th><th scope="col">Query types</th><th scope="col">Authentication &amp; cost</th><th scope="col">Last successful retrieval</th><th scope="col">Controls</th></tr></thead>
           {GROUPS.map(([gname, cats]) => { const list = rows.filter((x) => cats.includes(x.manifest.category)); if (!list.length) return null; return (
           <tbody key={gname}>
             <tr className="grp-row"><th colSpan={6} scope="colgroup">{gname} <span className="meta">· {list.length}</span></th></tr>
             {list.map((s) => {
               const docs = safeHref(s.manifest.docsUrl ?? null);
               return (
-                <tr key={s.manifest.id}>
-                  <td style={{ minWidth: 220 }}><strong>{s.manifest.name}</strong><div className="meta">{s.manifest.category} · {s.manifest.tier} · {s.manifest.access}</div>{docs && <a className="meta" href={docs} target="_blank" rel="noopener noreferrer">Documentation</a>}</td>
-                  <td><span className={`badge ${cls(s.state)}`}>{s.state}</span>{(s.config?.lastError || s.manifest.cannot) && <div className="meta" style={{ maxWidth: 260 }}>{s.config?.lastError ?? s.manifest.cannot}</div>}{s.quarantined > 0 && <div className="meta">{s.quarantined} item(s) quarantined</div>}</td>
+                <Fragment key={s.manifest.id}>
+                <tr>
+                  <td style={{ minWidth: 220 }}><button type="button" className="linkish ds-name" aria-expanded={open.has(s.manifest.id)} onClick={() => toggle(s.manifest.id)}>{open.has(s.manifest.id) ? "▾" : "▸"} <strong>{s.manifest.name}</strong></button><div className="meta">{INTEGRATION[s.profile?.integration ?? ""] ?? s.manifest.category} · {s.manifest.category}</div>{docs && <a className="meta" href={docs} target="_blank" rel="noopener noreferrer">Documentation</a>}</td>
+                  <td><span className={`badge ${cls(s.state)}`}>{s.state}</span>{s.availability && <div className="meta">Service: {s.availability}</div>}{(s.config?.lastError || s.manifest.cannot) && <div className="meta" style={{ maxWidth: 260 }}>{s.config?.lastError ?? s.manifest.cannot}</div>}{s.quarantined > 0 && <div className="meta">{s.quarantined} item(s) quarantined</div>}</td>
                   <td className="meta" style={{ minWidth: 150 }}>{queryTypes(s)}</td>
-                  <td className="meta" style={{ maxWidth: 280 }}>{s.manifest.access}{s.manifest.credentialNames.length ? ` · needs ${s.manifest.credentialNames.join(", ")}` : ""}{s.manifest.rateLimit && s.manifest.rateLimit !== "n/a" ? <div>{s.manifest.rateLimit}</div> : null}<div>{s.manifest.rights.excerpt ? "excerpt" : "metadata only"} · {s.manifest.rights.export ? "export ok" : "no export"}</div></td>
+                  <td className="meta" style={{ maxWidth: 280 }}>{s.profile?.auth ?? s.manifest.access}<div>Cost: {s.profile?.cost ?? "—"}</div></td>
                   <td className="meta">{s.config?.lastSuccessAt ? <span title={fmtTime(s.config.lastSuccessAt, tz)}>{rel(s.config.lastSuccessAt)}</span> : "never"}{s.lastRun && <div>last run {s.lastRun.status}: {s.lastRun.fetched} fetched, {s.lastRun.inserted} new</div>}</td>
                   <td style={{ minWidth: 200 }}>
                     <div className="row">
@@ -109,6 +114,25 @@ export function SourcesPage() {
                     </div>
                   </td>
                 </tr>
+                {open.has(s.manifest.id) && (
+                  <tr className="ds-detail">
+                    <td colSpan={6}>
+                      <dl className="rs-grid">
+                        <dt>Description</dt><dd>{s.manifest.description ?? "—"}</dd>
+                        <dt>Licensing</dt><dd>{s.profile?.licensing ?? "—"}</dd>
+                        <dt>Permitted purposes</dt><dd>{s.profile?.permittedPurposes ?? s.manifest.approvedUse ?? "—"}</dd>
+                        <dt>Usage limits</dt><dd>{s.profile?.usageLimits ?? s.manifest.rateLimit ?? "—"}</dd>
+                        <dt>Search cost</dt><dd>{s.profile?.cost ?? "—"}</dd>
+                        <dt>Restrictions</dt><dd>{s.manifest.cannot ?? "—"}</dd>
+                        <dt>Retained data</dt><dd>{s.manifest.rights.excerpt ? "Excerpt + link" : s.manifest.rights.cache ? "Metadata + link" : "Nothing retained"} · {s.manifest.rights.export ? "export permitted" : "no export"} · {s.manifest.rights.modelProcessing ? "model processing permitted" : "no model processing"}</dd>
+                        <dt>Hosts</dt><dd className="mono">{s.manifest.hosts?.join(", ") || "—"}</dd>
+                        <dt>Coverage</dt><dd>{s.manifest.capabilities?.history ?? "—"} · {s.manifest.capabilities?.language ?? ""}</dd>
+                        <dt>Items stored</dt><dd>{s.config?.itemCount ?? 0}{s.config?.nextEligibleAt ? ` · next eligible ${fmtTime(s.config.nextEligibleAt, tz)}` : ""}</dd>
+                      </dl>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
               );
             })}
           </tbody>

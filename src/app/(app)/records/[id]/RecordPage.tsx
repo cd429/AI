@@ -7,11 +7,13 @@ import { fmtTime } from "@/components/format";
 import { safeHref } from "@/components/Evidence";
 import { ErrorNote, Spinner, StateBadge, TypeBadge } from "@/components/ui";
 import { NotebookPicker } from "@/components/NotebookPicker";
+import { RecordGovernance } from "@/components/RecordGovernance";
 
 interface Rec {
   record: Record<string, unknown> & { id: string; title: string; publisher: string; source_type: string; excerpt: string | null; canonical_url: string | null; published_at: string | null; source_updated_at: string | null; first_retrieved_at: string; last_seen_at: string; occurred_start: string | null; occurred_end: string | null; occurred_precision: string; original_time_text: string | null; location_type: string; location_label: string | null; evidence_state: string; record_status: string; syndication_group: string | null; current_version: number; synthetic: boolean; language: string; rights: Record<string, unknown> };
   versions: { version: number; title: string; excerpt: string | null; retrieved_at: string; change_note: string | null; content_hash: string }[];
   events: { id: string; title: string; role: string }[];
+  redactions?: { field: string; reason: string; created_by: string; created_at: string }[];
   source: { name: string; publisherType?: string; docsUrl?: string; termsUrl?: string; rights: { excerpt: boolean; export: boolean; cache: boolean } } | null;
 }
 
@@ -27,7 +29,7 @@ export function RecordPage({ id }: { id: string }) {
   return (
     <div className="page" style={{ maxWidth: 900 }}>
       <nav aria-label="Breadcrumb" className="meta" style={{ marginBottom: 8 }}><Link href="/command">Command</Link> / Source record</nav>
-      <div className="row"><TypeBadge type={r.source_type} />{r.record_status !== "current" && <span className={`badge ${r.record_status === "retracted" ? "retracted" : "warn"}`}>{r.record_status}</span>}<StateBadge state={r.evidence_state} />{r.synthetic && <span className="badge training">Training • Fictional</span>}</div>
+      <div className="row"><TypeBadge type={r.source_type} />{r.record_status !== "current" && <span className={`badge ${r.record_status === "retracted" ? "retracted" : "warn"}`}>{r.record_status}</span>}<StateBadge state={r.evidence_state} />{r.synthetic && <span className="badge training">Training • Fictional</span>}{Boolean(r.protected) && <span className="badge warn">Protected</span>}</div>
       <h1 style={{ marginTop: 10 }}>{r.title}</h1>
       <p className="muted">{r.publisher}{d.source ? ` · via ${d.source.name}` : ""}</p>
       {r.record_status === "retracted" ? <div className="notice err">The publisher retracted this item. Its text is withheld; the record stays for the history.</div> : r.excerpt ? <blockquote className="ev-ex" style={{ fontSize: 16, margin: "0 0 16px" }}>{r.excerpt}</blockquote> : <p className="meta">Metadata only: this source&apos;s rights do not permit storing an excerpt.</p>}
@@ -66,6 +68,7 @@ export function RecordPage({ id }: { id: string }) {
           ))}
         </ol>
       </section>
+      <RecordGovernance id={r.id} isProtected={!!r.protected} protectedReason={(r.protected_reason as string | null) ?? null} redactions={d.redactions ?? []} onChange={reload} />
       {pick && <NotebookPicker recordIds={[r.id]} onClose={() => setPick(false)} />}
     </div>
   );

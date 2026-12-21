@@ -49,6 +49,10 @@ export interface SourceManifest {
   cannot: string;
   modes: readonly ("demo" | "public-research")[];
   runnable: boolean; // has a working adapter in this build
+  /** Integration class shown on the Data Sources page. */
+  integration?: "government-open-data" | "official-rest" | "commercial-licensed" | "agency-rms" | "external-portal" | "agency-dataset" | "community" | "publisher" | "fixture";
+  /** Cost per search as documented by the provider. */
+  costPerSearch?: string;
 }
 
 export interface NormalizeResult {

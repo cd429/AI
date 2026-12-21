@@ -17,7 +17,7 @@ export const GET = route({}, async ({ ctx }) => {
   const rows = await q<{ key: string; value: unknown }>(`SELECT key, value FROM settings WHERE workspace_id = $1 AND key LIKE 'pref.%'`, [ctx.workspaceId]);
   return { preferences: Object.fromEntries(rows.map((r) => [r.key.slice(5), r.value])) };
 });
-export const PUT = route({ write: true }, async ({ req, ctx }) => {
+export const PUT = route({ write: true, perm: "manage_settings" }, async ({ req, ctx }) => {
   const p = await body(req, Prefs);
   for (const [k, v] of Object.entries(p)) {
     if (v === undefined) continue;

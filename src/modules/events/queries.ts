@@ -1,3 +1,4 @@
+import { seesProtected } from "@/modules/governance/service";
 import { q, q1 } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import type { RequestContext } from "@/lib/context";
@@ -138,14 +139,15 @@ export async function getRecord(ctx: RequestContext, id: string) {
             r.published_at, r.source_updated_at, r.first_retrieved_at, r.last_seen_at, r.occurred_start, r.occurred_end, r.occurred_precision,
             r.original_time_text, r.source_timezone, r.location_type, r.location_label, r.location_support, r.precision_m, r.evidence_state,
             r.record_status, r.syndication_group, r.original_record_id, r.corrects_record_id, r.current_version, r.severity, r.severity_basis,
-            r.rights, r.synthetic, ST_AsGeoJSON(r.geom, 5)::json AS geometry
-       FROM source_records r WHERE r.id = $1 AND r.workspace_id = $2`,
-    [id, ctx.workspaceId],
+            r.rights, r.synthetic, r.protected, r.protected_reason, r.redacted_fields, ST_AsGeoJSON(r.geom, 5)::json AS geometry
+       FROM source_records r WHERE r.id = $1 AND r.workspace_id = $2 AND (NOT r.protected OR $3)`,
+    [id, ctx.workspaceId, seesProtected(ctx)],
   );
-  if (!r) throw new AppError("not_found", "Record not found in this workspace.");
+  if (!r) throw new AppError("not_found", "Record not found in this workspace, or it is protected and your role cannot view it.");
+  const redactions = await q(`SELECT field, reason, created_by, created_at FROM record_redactions WHERE record_id = $1 AND workspace_id = $2 ORDER BY created_at`, [id, ctx.workspaceId]);
   const versions = await q(`SELECT version, title, excerpt, retrieved_at, change_note, content_hash FROM source_versions WHERE record_id = $1 ORDER BY version`, [id]);
   const events = await q(`SELECT e.id, e.title, ee.role FROM event_evidence ee JOIN events e ON e.id = ee.event_id WHERE ee.record_id = $1`, [id]);
-  return { record: r, versions, events, source: REGISTRY.find((m) => m.id === (r as { source_id: string }).source_id) ?? null };
+  return { record: r, versions, events, redactions, source: REGISTRY.find((m) => m.id === (r as { source_id: string }).source_id) ?? null };
 }
 
 /** Timeline buckets from the same filter as the map/feed. Unknown-time records reported separately. */

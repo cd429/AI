@@ -1,3 +1,5 @@
+import { requirePerm } from "@/modules/governance/guard";
+import { requirePurpose, seesProtected } from "@/modules/governance/service";
 import { q, q1, tx } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { newId, sha256 } from "@/lib/ids";
@@ -252,6 +254,8 @@ function score(r: HitRow, plan: SearchPlan): number {
 }
 
 export async function createRun(ctx: RequestContext, plan: SearchPlan, idempotencyKey?: string) {
+  requirePerm(ctx, "search");
+  await requirePurpose(ctx, "running a live search");
   if (plan.intent === "restricted") throw new AppError("policy_denied", "This request asks for private-person discovery, tracking or identification, which NEXAVRYN does not do. Try a public-event or official-source search instead.");
   if (plan.intent === "too-broad" || plan.clarification) throw new AppError("validation_failed", plan.clarification ?? "Search scope is too broad.");
   const daily = await q1<{ n: number }>(`SELECT count(*)::int AS n FROM search_runs WHERE workspace_id = $1 AND created_at > now() - interval '1 day'`, [ctx.workspaceId]);
@@ -294,8 +298,8 @@ export async function createRun(ctx: RequestContext, plan: SearchPlan, idempoten
     .sort((a, b) => b.s - a.s || (b.r.published_at ?? "").localeCompare(a.r.published_at ?? "") || a.r.id.localeCompare(b.r.id));
   await tx(async (c) => {
     await q(
-      `INSERT INTO search_runs (id, workspace_id, idempotency_key, plan, plan_hash, status, snapshot_at, hit_count) VALUES ($1,$2,$3,$4,$5,$6, now(), $7)`,
-      [runId, ctx.workspaceId, idempotencyKey ? `${ctx.workspaceId}:${idempotencyKey}` : null, JSON.stringify(plan), planHash, liveQuery.length ? "running" : "complete", ranked.length],
+      `INSERT INTO search_runs (id, workspace_id, idempotency_key, plan, plan_hash, status, snapshot_at, hit_count, purpose, case_ref) VALUES ($1,$2,$3,$4,$5,$6, now(), $7, $8, $9)`,
+      [runId, ctx.workspaceId, idempotencyKey ? `${ctx.workspaceId}:${idempotencyKey}` : null, JSON.stringify(plan), planHash, liveQuery.length ? "running" : "complete", ranked.length, ctx.purpose, ctx.caseRef],
       c,
     );
     let rank = 0;
@@ -394,12 +398,12 @@ export async function getResults(ctx: RequestContext, runId: string, o: { cursor
   const rows = await q(
     `SELECT h.rank, h.score, h.why, h.group_key, r.id, r.source_id, r.title, r.excerpt, r.publisher, r.source_type, r.category, r.canonical_url,
             r.published_at, r.occurred_start, r.occurred_end, r.occurred_precision, r.location_type, r.location_label, r.precision_m,
-            r.evidence_state, r.record_status, r.syndication_group, r.original_record_id, r.current_version, r.synthetic, r.rights, r.first_retrieved_at,
+            r.evidence_state, r.record_status, r.syndication_group, r.original_record_id, r.current_version, r.synthetic, r.rights, r.first_retrieved_at, r.protected, r.redacted_fields, r.external_id,
             ST_AsGeoJSON(r.geom)::json AS geometry,
             (SELECT json_agg(json_build_object('eventId', ee.event_id, 'role', ee.role)) FROM event_evidence ee WHERE ee.record_id = r.id) AS events
        FROM search_hits h JOIN source_records r ON r.id = h.record_id
-      WHERE h.run_id = $1 ORDER BY ${order} LIMIT $2 OFFSET $3`,
-    [runId, limit + 1, offset],
+      WHERE h.run_id = $1 AND (NOT r.protected OR $4) ORDER BY ${order} LIMIT $2 OFFSET $3`,
+    [runId, limit + 1, offset, seesProtected(ctx)],
   );
   const more = rows.length > limit;
   return { items: rows.slice(0, limit), nextCursor: more ? offset + limit : null };

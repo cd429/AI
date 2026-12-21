@@ -12,10 +12,23 @@ export function csrfToken(): string {
   return m ? decodeURIComponent(m[1]!) : "";
 }
 
+const PURPOSE_KEY = "nexavryn.purpose.v1";
+export function getPurpose(): { purpose: string; caseRef: string } {
+  if (typeof sessionStorage === "undefined") return { purpose: "", caseRef: "" };
+  try { return { purpose: "", caseRef: "", ...(JSON.parse(sessionStorage.getItem(PURPOSE_KEY) ?? "{}") as object) }; } catch { return { purpose: "", caseRef: "" }; }
+}
+export function setPurpose(purpose: string, caseRef: string) {
+  try { sessionStorage.setItem(PURPOSE_KEY, JSON.stringify({ purpose: purpose.trim().slice(0, 300), caseRef: caseRef.trim().slice(0, 80) })); } catch {}
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("nexavryn:purpose"));
+}
+
 export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal; headers?: Record<string, string>; form?: FormData } = {}): Promise<T> {
   const method = init.method ?? (init.body !== undefined || init.form ? "POST" : "GET");
   const headers: Record<string, string> = { ...(init.headers ?? {}) };
   if (method !== "GET") headers["x-meridian-csrf"] = csrfToken();
+  const pp = getPurpose();
+  if (pp.purpose) headers["x-nexavryn-purpose"] = encodeURIComponent(pp.purpose);
+  if (pp.caseRef) headers["x-nexavryn-case"] = encodeURIComponent(pp.caseRef);
   let body: BodyInit | undefined;
   if (init.form) body = init.form;
   else if (init.body !== undefined) {
@@ -33,6 +46,7 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
     if (res.status === 401 && typeof window !== "undefined" && e?.code === "unauthorized" && !path.startsWith("/api/auth")) {
       window.dispatchEvent(new CustomEvent("meridian:unauthorized"));
     }
+    if (typeof window !== "undefined" && e?.code === "policy_denied" && e.fields?.purpose) window.dispatchEvent(new CustomEvent("nexavryn:purpose-required"));
     throw new ApiError(e?.code ?? "http_error", e?.message ?? `Request failed (${res.status})`, res.status, e?.fields, !!e?.retryable);
   }
   return data as T;

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { route, searchParams } from "@/lib/api";
+import { route, searchParams, requirePerm } from "@/lib/api";
+import { requirePurpose, seesProtected } from "@/modules/governance/service";
 import { q } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { providerForIdentifier } from "@/modules/sources/adapters/records";
@@ -13,17 +14,20 @@ const Q = z.object({ ref: z.string().trim().min(2).max(200) });
  */
 export const GET = route({}, async ({ req, ctx }) => {
   const { ref } = searchParams(req, Q);
+  requirePerm(ctx, "lookup");
+  await requirePurpose(ctx, "an identifier lookup");
+  const showProtected = seesProtected(ctx);
   // Training workspace only: partial name/title search inside the fictional training registry (every person invented).
   const nameSearch = ctx.synthetic && ref.length >= 3;
   const find = () => q(
     `SELECT r.id, r.source_id, r.external_id, r.title, r.publisher, r.source_type, r.published_at, r.occurred_start, r.occurred_precision,
-            r.location_label, r.location_type, r.evidence_state, r.record_status, r.canonical_url, r.excerpt, r.current_version, r.synthetic, r.first_retrieved_at, r.category, r.raw_meta, r.source_updated_at,
+            r.location_label, r.location_type, r.evidence_state, r.record_status, r.canonical_url, r.excerpt, r.current_version, r.synthetic, r.first_retrieved_at, r.category, r.raw_meta, r.source_updated_at, r.protected, r.redacted_fields,
             CASE WHEN r.id = $2 THEN 'record id' WHEN lower(r.external_id) = lower($2) THEN 'source reference' WHEN lower(r.title) = lower($2) THEN 'exact title' ELSE 'fictional name or title (training)' END AS matched_on
        FROM source_records r
-      WHERE r.workspace_id = $1 AND (r.id = $2 OR lower(r.external_id) = lower($2) OR lower(r.title) = lower($2)
+      WHERE r.workspace_id = $1 AND (NOT r.protected OR $4) AND (r.id = $2 OR lower(r.external_id) = lower($2) OR lower(r.title) = lower($2)
              OR ($3::boolean AND r.source_id = 'fx-registry' AND r.synthetic AND r.title ILIKE '%' || replace(replace($2, '%', ''), '_', '') || '%'))
       ORDER BY r.published_at DESC NULLS LAST LIMIT 10`,
-    [ctx.workspaceId, ref, nameSearch],
+    [ctx.workspaceId, ref, nameSearch, showProtected],
   );
   let rows = await find();
   // Live workspace: an exact identifier the local index doesn't hold yet is resolved against the provider that issues it.

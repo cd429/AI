@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, ExternalLink, Mic, MicOff, Square } from "lucide-react";
 import { useApp } from "../AppContext";
-import { api, idemKey } from "../api";
+import { api, idemKey, getPurpose, setPurpose } from "../api";
 import { safeHref } from "../Evidence";
 import { STATE_LABEL } from "../format";
 import { AnswerView, type AnswerT } from "../Assistant";
@@ -141,6 +141,13 @@ export function IntelTerminal() {
   };
 
   const exec = async (raw: string) => {
+    const pm = raw.trim().match(/^(purpose|case)[:\s]+(.{2,300})$/i);
+    if (pm) {
+      const cur = getPurpose();
+      if (pm[1]!.toLowerCase() === "purpose") setPurpose(pm[2]!, cur.caseRef); else setPurpose(cur.purpose, pm[2]!);
+      push({ input: raw, action: { kind: "help" }, interpretedAs: pm[1]!.toLowerCase() === "purpose" ? "Set investigative purpose" : "Set case reference", code: "DONE", note: "Recorded for this session. It is sent with every search and lookup and written to the audit log." });
+      return;
+    }
     const action = interpret(raw, { hasResults: ctxRecords.length > 0, focusTitle: focus?.title ?? chosen()[0]?.title ?? null, lastQuery: lastResults?.query ?? null });
     const interpretedAs = action.kind === "search" ? `${ACTION_LABEL.search}${action.mode !== "all" ? ` (${action.mode})` : ""}: “${action.text}”${action.usedContext ? " (topic taken from your current focus)" : ""}` : action.kind === "lookup" ? `${ACTION_LABEL.lookup}: ${action.ref}` : ACTION_LABEL[action.kind];
     if (action.kind === "clear") { setTurns([]); setFocus(null); setPicked(new Set()); return; }
@@ -206,7 +213,8 @@ export function IntelTerminal() {
         }
       }
     } catch (e) {
-      patch(n, { code: "ERROR", note: (e as Error).message });
+      const c = (e as { code?: string }).code;
+      patch(n, { code: c === "policy_denied" || c === "forbidden" ? "NOT PERFORMED" : "ERROR", note: (e as Error).message });
     } finally {
       setBusy(false);
     }

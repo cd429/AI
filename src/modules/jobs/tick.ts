@@ -43,7 +43,7 @@ export async function tick(max = 5, budgetMs = 50_000) {
         await complete(job.id, OWNER, r);
       } else if (job.type === "evaluate-watches") {
         const mode = job.workspace_id === DEMO_WS ? "demo" : "public-research";
-        const ctx: RequestContext = { mode, workspaceId: job.workspace_id, synthetic: mode === "demo", actor: "worker", authenticated: true, csrfToken: null };
+        const ctx: RequestContext = { mode, workspaceId: job.workspace_id, synthetic: mode === "demo", actor: "worker", authenticated: true, csrfToken: null, role: "owner", purpose: "Scheduled watch rule evaluation", caseRef: null };
         await complete(job.id, OWNER, await evaluateRules(ctx, env().DISPLAY_TIMEZONE));
       } else {
         await fail(job, OWNER, `unknown job type ${job.type}`, false);
