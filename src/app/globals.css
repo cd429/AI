@@ -554,3 +554,6 @@ label.field { display: grid; gap: 5px; font-size: 13px; color: var(--text-2); fo
 .gov-matrix .me { background: var(--elevated); }
 .gov-field { display: grid; grid-template-columns: 260px 120px 1fr; gap: 10px; align-items: center; }
 @media (max-width: 720px) { .gov-field { grid-template-columns: 1fr; } }
+.ds-run-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
+.ds-run-list li.ok { color: var(--ok, #7fbf8f); }
+.ds-run-list li.error { color: var(--err, #e08a7a); }

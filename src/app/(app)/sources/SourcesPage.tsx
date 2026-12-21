@@ -44,6 +44,18 @@ export function SourcesPage() {
   const { data, error, loading, reload } = useApi<Src[]>("/api/sources");
   const [filter, setFilter] = useState<"all" | "runnable" | "off">("all");
   const [ack, setAck] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const [summary, setSummary] = useState<{ ranAt: string; sources: { sourceId: string; status: string; fetched: number; inserted: number; message?: string }[] } | null>(null);
+  const runAll = async () => {
+    setRunning(true);
+    try {
+      const r = await api<NonNullable<typeof summary>>("/api/sources/refresh", { body: {} });
+      setSummary(r);
+      const ok = r.sources.filter((x) => ["complete", "partial", "not-modified"].includes(x.status)).length;
+      toast(`Ran ${r.sources.length} sources: ${ok} succeeded, ${r.sources.length - ok} did not.`);
+      await reload();
+    } catch (e) { toast((e as Error).message, "error"); } finally { setRunning(false); }
+  };
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const live = caps?.mode === "public-research";
@@ -57,6 +69,9 @@ export function SourcesPage() {
       <div className="page-head">
         <div><h1>Data Sources</h1><p>Every provider adapter: connection status, authentication, licensing, permitted purposes, usage limits, cost and availability. Providers without valid credentials or authorization show <strong>Not Connected</strong>; nothing is simulated.</p></div>
         <span className="spacer" />
+        {live && caps?.collection.enabled && !caps?.collection.paused && (
+          <button className="btn primary" disabled={running} onClick={runAll} style={{ marginRight: 8 }}>{running ? "Running all sources…" : "Run all sources now"}</button>
+        )}
         {live && (
           <button className="btn" onClick={async () => { try { await api("/api/sources/pause", { body: { paused: !caps?.collection.paused } }); await refreshCaps(); toast(caps?.collection.paused ? "Collection resumed." : "All external collection paused."); } catch (e) { toast((e as Error).message, "error"); } }}>
             {caps?.collection.paused ? "Resume collection" : "Pause all collection"}
@@ -64,6 +79,18 @@ export function SourcesPage() {
         )}
       </div>
       {live && !caps?.collection.enabled && <div className="notice" style={{ marginBottom: 12 }}>External collection is switched off on this server ({caps?.collection.reason}). Sources can be approved, but nothing is fetched until it is turned on.</div>}
+      {summary && (
+        <div className="card" style={{ marginBottom: 12 }} aria-live="polite">
+          <strong>Last run-all · {fmtTime(summary.ranAt, tz)}</strong>
+          <ul className="ds-run-list">
+            {summary.sources.map((x) => (
+              <li key={x.sourceId} className={["complete", "partial", "not-modified"].includes(x.status) ? "ok" : "error"}>
+                <code>{x.sourceId}</code> {x.status.toUpperCase()} · {x.fetched} fetched, {x.inserted} new{x.message ? ` · ${x.message}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {caps?.synthetic && <div className="notice info" style={{ marginBottom: 12 }}>Training mode uses fictional fixture sources only. The outage switch below exists only here, to show how Nexavryn behaves when a source fails.</div>}
       <div className="row" style={{ marginBottom: 12 }} role="group" aria-label="Filter sources">
         {(["all", "runnable", "off"] as const).map((f) => <button key={f} className={`btn sm ${filter === f ? "primary" : ""}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f === "all" ? "All" : f === "runnable" ? "Can run" : "Not available"}</button>)}

@@ -426,7 +426,7 @@ export async function boundedAll<T>(tasks: (() => Promise<T>)[], limit: number):
   return out;
 }
 
-async function withDeadline(p: Promise<RunOutcome>, ms: number, sourceId: string): Promise<RunOutcome> {
+export async function withDeadline(p: Promise<RunOutcome>, ms: number, sourceId: string): Promise<RunOutcome> {
   let t: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<RunOutcome>((res) => {
     t = setTimeout(() => res({ runId: "", status: "timeout", fetched: 0, inserted: 0, updated: 0, unchanged: 0, quarantined: 0, errorCode: "deadline", message: `${sourceId}: no answer within ${ms} ms` }), ms);
