@@ -3,7 +3,8 @@ import { migrate } from "../../scripts/migrate";
 import { closePool, q1 } from "@/lib/db";
 import { seedDemo } from "@/modules/demo/seed";
 import { createRun, makePlan } from "@/modules/search/engine";
-import { addNote, createBoardFromRun, getBoard, updateBoard, updateEdge } from "@/modules/boards/service";
+import { addNote, createBoardFromRun, getBoard, pinRecords, updateBoard, updateEdge } from "@/modules/boards/service";
+import { getResults } from "@/modules/search/engine";
 import { demo, live } from "./helpers";
 
 beforeAll(async () => {
@@ -55,5 +56,22 @@ describe("investigation boards", () => {
     const plan = await makePlan(demo, "flood");
     const runId = await createRun(demo, plan, `board3-${Date.now()}`);
     await expect(createBoardFromRun(live, runId)).rejects.toThrow(/not found/i);
+  });
+
+  it("pins only the selected records, adds more without duplicates, and stays workspace-scoped", async () => {
+    const plan = await makePlan(demo, "What changed in Harbor County in the last 24 hours?");
+    const runId = await createRun(demo, plan, `board4-${Date.now()}`);
+    const res = await getResults(demo, runId, { limit: 10 });
+    const ids = (res.items as { id: string }[]).map((r) => r.id);
+    expect(ids.length).toBeGreaterThan(3);
+    const id = await createBoardFromRun(demo, runId, undefined, ids.slice(0, 2));
+    const b = await getBoard(demo, id);
+    expect(b.nodes.filter((n) => n.kind === "record").map((n) => n.ref_id).sort()).toEqual(ids.slice(0, 2).sort());
+    const r = await pinRecords(demo, id, ids.slice(1, 4));
+    expect(r).toEqual({ added: 2, alreadyOnBoard: 1 });
+    const after = await getBoard(demo, id);
+    expect(after.nodes.filter((n) => n.kind === "record")).toHaveLength(4);
+    await expect(pinRecords(live, id, ids.slice(0, 1))).rejects.toThrow(/not found/i);
+    await expect(createBoardFromRun(live, null, "x", ids.slice(0, 1))).rejects.toThrow(/none of the selected records/i);
   });
 });

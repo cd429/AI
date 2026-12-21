@@ -39,10 +39,23 @@ export async function listBoards(ctx: RequestContext) {
 }
 
 /** Build a board from a search run snapshot: question → source families → result cards → events, with typed, sourced edges. */
-export async function createBoardFromRun(ctx: RequestContext, runId: string | null, title?: string) {
+export async function createBoardFromRun(ctx: RequestContext, runId: string | null, title?: string, recordIds?: string[]) {
   let question = title ?? "Untitled investigation";
   let hits: { id: string; source_id: string; title: string; published_at: string | null; original_record_id: string | null }[] = [];
-  if (runId) {
+  if (recordIds?.length) {
+    // Pinned selection: only the records the analyst chose, scoped to this workspace.
+    if (runId) {
+      const run = await q1<{ plan: { originalText?: string } }>(`SELECT plan FROM search_runs WHERE id = $1 AND workspace_id = $2`, [runId, ctx.workspaceId]);
+      if (!run) throw new AppError("not_found", "Search run not found in this workspace.");
+      if (!title) question = run.plan.originalText?.trim() || question;
+    }
+    hits = await q(
+      `SELECT r.id, r.source_id, r.title, r.published_at, r.original_record_id FROM source_records r
+        WHERE r.workspace_id = $1 AND r.id = ANY($2::text[]) ORDER BY r.published_at DESC NULLS LAST LIMIT $3`,
+      [ctx.workspaceId, recordIds, BOARD_RECORD_CAP],
+    );
+    if (!hits.length) throw new AppError("not_found", "None of the selected records are in this workspace.");
+  } else if (runId) {
     const run = await q1<{ plan: { originalText?: string } }>(`SELECT plan FROM search_runs WHERE id = $1 AND workspace_id = $2`, [runId, ctx.workspaceId]);
     if (!run) throw new AppError("not_found", "Search run not found in this workspace.");
     question = run.plan.originalText?.trim() || question;
@@ -231,4 +244,46 @@ export async function deleteBoard(ctx: RequestContext, boardId: string) {
   await q(`DELETE FROM boards WHERE id = $1 AND workspace_id = $2`, [boardId, ctx.workspaceId]);
   await audit({ workspaceId: ctx.workspaceId, actor: ctx.actor, action: "board.delete", targetType: "board", targetId: boardId, result: "deleted", mode: ctx.mode });
   return { ok: true };
+}
+
+
+/** Pin records onto an existing board. Adds the record card and its source-family card; never deletes or edits sources. */
+export async function pinRecords(ctx: RequestContext, boardId: string, recordIds: string[]) {
+  await owned(ctx, boardId);
+  const recs = await q<{ id: string; source_id: string; title: string }>(
+    `SELECT id, source_id, title FROM source_records WHERE workspace_id = $1 AND id = ANY($2::text[]) LIMIT 50`,
+    [ctx.workspaceId, recordIds],
+  );
+  if (!recs.length) throw new AppError("not_found", "None of the selected records are in this workspace.");
+  const existing = await q<{ id: string; kind: string; ref_id: string | null; x: number; y: number }>(`SELECT id, kind, ref_id, x, y FROM board_nodes WHERE board_id = $1`, [boardId]);
+  const byRef = new Map(existing.map((n) => [`${n.kind}:${n.ref_id}`, n]));
+  const maxY = existing.reduce((m, n) => Math.max(m, n.y), 0);
+  let added = 0;
+  await tx(async (c) => {
+    let i = 0;
+    for (const r of recs) {
+      if (byRef.has(`record:${r.id}`)) continue;
+      const f = family(r.source_id);
+      let fam = byRef.get(`source-group:${f}`);
+      if (!fam) {
+        const id = newId("bn");
+        await q(`INSERT INTO board_nodes (id, board_id, kind, ref_id, label, x, y, pinned) VALUES ($1,$2,'source-group',$3,$3,$4,$5,true)`, [id, boardId, f, -300, maxY + 200 + i * 140], c);
+        fam = { id, kind: "source-group", ref_id: f, x: -300, y: maxY + 200 + i * 140 };
+        byRef.set(`source-group:${f}`, fam);
+      }
+      const nid = newId("bn");
+      await q(`INSERT INTO board_nodes (id, board_id, kind, ref_id, label, x, y, pinned) VALUES ($1,$2,'record',$3,$4,$5,$6,true)`, [nid, boardId, r.id, r.title.slice(0, 500), 60 + (i % 3) * 280, maxY + 200 + Math.floor(i / 3) * 150], c);
+      await q(
+        `INSERT INTO board_edges (id, board_id, from_node, to_node, rel, support_record_id, rationale, method, reviewed) VALUES ($1,$2,$3,$4,'from-source',$5,'Record published by this source family','deterministic',false)`,
+        [newId("be"), boardId, nid, fam.id, r.id],
+        c,
+      );
+      byRef.set(`record:${r.id}`, { id: nid, kind: "record", ref_id: r.id, x: 0, y: 0 });
+      i++;
+      added++;
+    }
+    await q(`UPDATE boards SET updated_at = now() WHERE id = $1`, [boardId], c);
+    await audit({ workspaceId: ctx.workspaceId, actor: ctx.actor, action: "board.pin", targetType: "board", targetId: boardId, result: `${added} records`, mode: ctx.mode }, c);
+  });
+  return { added, alreadyOnBoard: recs.length - added };
 }

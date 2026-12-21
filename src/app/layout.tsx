@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "A map-centered research workspace that shows what sources say, what is corroborated, and what is still unknown.",
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: "#080F19", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#111214", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 // Theme/motion are the only values kept in browser storage (no evidence, no tokens).
 const prefScript = `try{var t=localStorage.getItem('meridian.theme');if(t)document.documentElement.dataset.theme=t;var m=localStorage.getItem('meridian.motion');if(m)document.documentElement.dataset.motion=m;}catch(e){}`;

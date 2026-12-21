@@ -26,10 +26,10 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export const MARKERS = [
-  { key: "official", at: PLACES.seawallPier, label: "Official closure notice", color: "#62D9E8", ring: true, from: 1.15 },
-  { key: "syndicated", at: [-71.835, 31.2] as [number, number], label: "News story (2 copies, counted once)", color: "#C2B0F4", ring: false, from: 1.35 },
-  { key: "bayside", at: PLACES.baysideReport, label: "Independent report: one lane open", color: "#C2B0F4", ring: false, from: 1.55 },
-  { key: "lead", at: PLACES.seawallApprox, label: "Unverified community post", color: "#F1C477", ring: false, from: 1.75 },
+  { key: "official", at: PLACES.seawallPier, label: "Official closure notice", color: "#8faea9", ring: true, from: 1.15 },
+  { key: "syndicated", at: [-71.835, 31.2] as [number, number], label: "News story (2 copies, counted once)", color: "#9caebb", ring: false, from: 1.35 },
+  { key: "bayside", at: PLACES.baysideReport, label: "Independent report: one lane open", color: "#9caebb", ring: false, from: 1.55 },
+  { key: "lead", at: PLACES.seawallApprox, label: "Unverified community post", color: "#c9a56f", ring: false, from: 1.75 },
 ];
 
 /** One normalized progress value (0..4) drives the whole camera. */
@@ -141,5 +141,5 @@ export function drawGlobe(ctx: CanvasRenderingContext2D, land: Land | null, p: n
 export function readColors(): Record<string, string> {
   const css = getComputedStyle(document.documentElement);
   const v = (n: string, d: string) => css.getPropertyValue(n).trim() || d;
-  return { ocean: v("--ocean", "#0C2336"), oceanHi: "#14334b", land: v("--land", "#304C5F"), coast: v("--coast", "#7196AA"), grid: v("--coast", "#7196AA"), rim: "#2a5670", cyan: v("--cyan", "#62D9E8"), amber: v("--amber", "#F1C477"), text: v("--text", "#EFF7FA"), bg: v("--bg", "#080F19") };
+  return { ocean: v("--ocean", "#15171a"), oceanHi: "#1c1e21", land: v("--land", "#2b2e32"), coast: v("--coast", "#6e767e"), grid: v("--coast", "#6e767e"), rim: "#3a3e43", cyan: v("--cyan", "#8faea9"), amber: v("--amber", "#c9a56f"), text: v("--text", "#f2f3f4"), bg: v("--bg", "#111214") };
 }

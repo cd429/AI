@@ -204,10 +204,10 @@ export function CommandCenter() {
                 <label className="check" title="Satellite imagery needs a NASA GIBS adapter that is not enabled"><input type="checkbox" disabled /> Imagery (not configured)</label>
                 <hr className="divider" />
                 <div className="legend" aria-label="Legend">
-                  <span><i style={{ background: "#45C5B0" }} />Corroborated</span>
-                  <span><i style={{ background: "#62D9E8" }} />Reported</span>
-                  <span><i style={{ background: "#F1C477" }} />Disputed or unverified</span>
-                  <span><i style={{ background: "#C2B0F4" }} />Corrected</span>
+                  <span><i style={{ background: "#71ab8a" }} />Corroborated</span>
+                  <span><i style={{ background: "#8faea9" }} />Reported</span>
+                  <span><i style={{ background: "#c9a56f" }} />Disputed or unverified</span>
+                  <span><i style={{ background: "#9caebb" }} />Corrected</span>
                   <span className="meta">Thick ring = official source. Dashed area = approximate extent. Clusters group nearby events; a cluster is not an event.</span>
                 </div>
               </div>
@@ -218,7 +218,15 @@ export function CommandCenter() {
           <button className="btn icon" onClick={() => mapApi.current?.zoomIn()} aria-label="Zoom in"><Plus size={16} /></button>
           <button className="btn icon" onClick={() => mapApi.current?.zoomOut()} aria-label="Zoom out"><Minus size={16} /></button>
           <button className="btn icon" onClick={() => mapApi.current?.reset()} aria-label="Reset view"><RotateCcw size={16} /></button>
-          <button className="btn icon" onClick={() => { const b = caps?.scenario?.bbox; if (b) setFit([...b] as [number, number, number, number]); else mapApi.current?.reset(); }} aria-label="Fit to scope"><Crosshair size={16} /></button>
+          <button className="btn icon" onClick={() => {
+            const b = caps?.scenario?.bbox;
+            if (b) return setFit([...b] as [number, number, number, number]);
+            // Fit to the actual located events in view; with none, return to the world view.
+            const pts = events.map((e) => e.anchor?.coordinates).filter((c): c is number[] => !!c && c.length >= 2);
+            if (!pts.length) return mapApi.current?.reset();
+            const xs = pts.map((c) => c[0]!), ys = pts.map((c) => c[1]!);
+            setFit([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+          }} aria-label="Fit to events" title="Fit to located events"><Crosshair size={16} /></button>
         </div>
         {coords && <div className="float coords">{coords[1].toFixed(4)}, {coords[0].toFixed(4)}</div>}
         <div className="float tl-strip" aria-label="Timeline">
@@ -267,7 +275,15 @@ export function CommandCenter() {
               </div>
               {loading && <div style={{ padding: 12 }}><Spinner label="Loading events" /></div>}
               {Boolean(err) && <div style={{ padding: 12 }}><ErrorNote error={err} onRetry={load} /></div>}
-              {!loading && !err && !events.length && <div className="empty">Nothing matches these filters. A quiet scope is a valid answer, but it only covers the listed sources.</div>}
+              {!loading && !err && !events.length && (
+                <div className="empty">
+                  {!caps?.synthetic && !caps?.collection.enabled
+                    ? <>No eligible sources: collection is off ({caps?.collection.reason}). Nothing has been searched, so an empty map is not a quiet world. <Link href="/sources">Review sources</Link>.</>
+                    : !caps?.synthetic && caps && caps.sources.current === 0
+                      ? <>No source has returned data yet, so nothing is stored to show. <Link href="/sources">Check source status</Link> or run a <Link href="/query">query</Link>.</>
+                      : <>No stored events match these filters in the {caps?.sources.current ?? 0} source(s) with current data. Sources that are failing or not connected were not included.</>}
+                </div>
+              )}
               <ul className="list" aria-label="Events">
                 {events.map((e) => (
                   <li key={e.id} style={{ position: "relative" }}>

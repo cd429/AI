@@ -1,6 +1,4 @@
-import type { Metadata } from "next";
-import { Terminal } from "./Terminal";
-export const metadata: Metadata = { title: "Records terminal" };
+import { redirect } from "next/navigation";
 export default function Page() {
-  return <Terminal />;
+  redirect("/query");
 }

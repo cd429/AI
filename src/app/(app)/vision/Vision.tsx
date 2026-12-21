@@ -113,7 +113,11 @@ export function Vision() {
           <span className="badge" role="status">{s.phase === "idle" ? (anchor ? "Focused on a selected event" : "Ready") : s.phase === "running" ? "Retrieving" : s.phase}</span>
           {s.run && <span className="meta">Snapshot {fmtShort(s.run.snapshot_at, tz)}</span>}
         </div>
+        <div className={`presence ${s.phase === "running" || s.phase === "planning" ? "busy" : answering ? "speaking" : "idle"}`} aria-hidden>
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} style={{ animationDelay: `${i * 90}ms` }} />)}
+        </div>
         <h1>{s.text || lastText || (anchor ? anchor.event.title : "What do you want to understand?")}</h1>
+        <p className="meta" style={{ margin: 0 }}>{caps?.model.label ?? ""}. Answers cite stored public records only.</p>
       </div>
       <form className="vision-dock" onSubmit={(e) => { e.preventDefault(); void submit(text); }}>
         <label htmlFor="vision-q" className="sr-only">Ask or search</label>
@@ -137,58 +141,46 @@ export function Vision() {
       )}
 
       {(s.phase !== "idle" || anchor) && s.phase !== "refused" && (
-        <div className="vision-grid">
-          <div className="vision-col left">
-            <section className="card stack" aria-labelledby="v-progress">
-              <div className="row"><h2 id="v-progress" style={{ margin: 0 }}>Progress</h2></div>
-              <ol className="phase-list">
-                {PHASES.map((p, i) => (
-                  <li key={p} className={i < pi ? "done" : i === pi ? "active" : ""}>
-                    {i < pi ? <Check size={14} aria-hidden /> : i === pi && (s.phase === "running" || answering) ? <Loader2 size={14} className="spinner" style={{ border: 0, animation: "spin 1s linear infinite" }} aria-hidden /> : <Circle size={10} aria-hidden />}
-                    {p}
-                  </li>
-                ))}
-              </ol>
-              {s.plan && s.phase === "planned" && (
-                <div className="stack" style={{ gap: 8 }}>
-                  <div className="meta">Looking for: {[...s.plan.phrases.map((p) => `“${p}”`), ...s.plan.terms].join(", ") || "—"}</div>
-                  <div className="meta">Time: {s.plan.timeLabel ?? "any time"} · Place: {s.plan.region?.label ?? "anywhere"}</div>
-                  <div className="meta">{s.sources.filter((x) => x.eligible).length} sources eligible, {s.sources.filter((x) => !x.eligible).length} not searched</div>
-                  {s.plan.clarification && <div className="notice">{s.plan.clarification}</div>}
-                  <div className="row">
-                    <button className="btn primary" disabled={!!s.plan.clarification || ["empty", "too-broad"].includes(s.plan.intent)} onClick={() => void m.run(s.plan!)}>Proceed</button>
-                    <button className="btn" onClick={() => dockRef.current?.focus()}>Edit</button>
-                    <button className="btn ghost" onClick={() => m.reset()}>Cancel</button>
-                  </div>
+        <>
+        <div className="vision-strip-wrap">
+            <section className="v-strip" aria-labelledby="v-progress">
+            <h2 id="v-progress" className="sr-only">Progress</h2>
+            <ol className="phase-list inline">
+              {PHASES.map((p, i) => (
+                <li key={p} className={i < pi ? "done" : i === pi ? "active" : ""}>
+                  {i < pi ? <Check size={14} aria-hidden /> : i === pi && (s.phase === "running" || answering) ? <Loader2 size={14} className="spinner" style={{ border: 0, animation: "spin 1s linear infinite" }} aria-hidden /> : <Circle size={10} aria-hidden />}
+                  {p}
+                </li>
+              ))}
+            </ol>
+            {s.plan && s.phase === "planned" && (
+              <div className="stack" style={{ gap: 8 }}>
+                <div className="meta">Looking for: {[...s.plan.phrases.map((p) => `“${p}”`), ...s.plan.terms].join(", ") || "—"}</div>
+                <div className="meta">Time: {s.plan.timeLabel ?? "any time"} · Place: {s.plan.region?.label ?? "anywhere"}</div>
+                <div className="meta">{s.sources.filter((x) => x.eligible).length} sources eligible, {s.sources.filter((x) => !x.eligible).length} not searched</div>
+                {s.plan.clarification && <div className="notice">{s.plan.clarification}</div>}
+                <div className="row">
+                  <button className="btn primary" disabled={!!s.plan.clarification || ["empty", "too-broad"].includes(s.plan.intent)} onClick={() => void m.run(s.plan!)}>Proceed</button>
+                  <button className="btn" onClick={() => dockRef.current?.focus()}>Edit</button>
+                  <button className="btn ghost" onClick={() => m.reset()}>Cancel</button>
                 </div>
-              )}
-              {s.phase === "running" && <button className="btn" onClick={() => void m.cancel()}>Cancel search</button>}
-              {s.phase === "cancelled" && <div className="notice">Search cancelled. Late results from sources are discarded.</div>}
-              {s.run && (
-                <ul className="list meta" aria-label="Per-source status">
-                  {s.run.coverage.filter((c) => !["not-searched", "disabled", "not-configured", "needs-approval", "unsupported"].includes(c.status)).map((c) => (
-                    <li key={c.source_id} className="row" style={{ padding: "3px 0" }}><span style={{ flex: 1 }}>{c.name}</span><span className={`badge ${c.status === "error" ? "error" : c.status.includes("cached") ? "warn" : "ok"}`}>{c.status}</span><span className="mono">{c.returned}</span></li>
-                  ))}
-                </ul>
-              )}
-              {s.phase === "partial" && <div className="notice">Some sources failed or are stale. Results below are partial and marked as such.</div>}
-            </section>
-            {show("time") && events.some((e) => e.occurred_start) && (
-              <section className="card stack" aria-labelledby="v-time">
-                <div className="row"><h2 id="v-time" style={{ margin: 0, fontSize: 15 }}>When</h2><span className="spacer" />{closeBtn("time", "time")}</div>
-                <ol className="list">
-                  {[...events].sort((a, b) => String(a.occurred_start).localeCompare(String(b.occurred_start))).map((e) => (
-                    <li key={e.id}><button className="item" aria-current={selection === e.id ? "true" : undefined} onClick={() => void openEvent(e.id)}><span className="meta">{e.occurred_start ? fmtShort(e.occurred_start, tz) : "Time unknown"}</span><span className="item-title">{e.title}</span></button></li>
-                  ))}
-                </ol>
-              </section>
-            )}
-            {s.run && show("cov") && (
-              <div style={{ position: "relative" }}>
-                <Coverage run={s.run} tz={tz} />
               </div>
             )}
-          </div>
+            {s.phase === "running" && <button className="btn" onClick={() => void m.cancel()}>Cancel search</button>}
+            {s.phase === "cancelled" && <div className="notice">Search cancelled. Late results from sources are discarded.</div>}
+            {s.run && (
+              <details className="v-srcs"><summary className="meta">{s.run.coverage.filter((c) => !["not-searched", "disabled", "not-configured", "needs-approval", "unsupported"].includes(c.status)).length} source(s) attempted · details</summary>
+              <ul className="list meta" aria-label="Per-source status">
+                {s.run.coverage.filter((c) => !["not-searched", "disabled", "not-configured", "needs-approval", "unsupported"].includes(c.status)).map((c) => (
+                  <li key={c.source_id} className="row" style={{ padding: "3px 0" }}><span style={{ flex: 1 }}>{c.name}</span><span className={`badge ${c.status === "error" ? "error" : c.status.includes("cached") ? "warn" : "ok"}`}>{c.status}</span><span className="mono">{c.returned}</span></li>
+                ))}
+              </ul>
+              </details>
+            )}
+            {s.phase === "partial" && <div className="notice">Some sources failed or are stale. Results below are partial and marked as such.</div>}
+          </section>
+        </div>
+        <div className="vision-grid">
           <div className="vision-col center">
             <section className="card stack v-answer" aria-labelledby="v-answer">
               <h2 id="v-answer" style={{ margin: 0 }}>Answer</h2>
@@ -241,9 +233,25 @@ export function Vision() {
                 {contradictions.map((c) => <p key={c.id} className="muted" style={{ margin: 0 }}>{c.statement}</p>)}
               </section>
             )}
+            {show("time") && events.some((e) => e.occurred_start) && (
+              <section className="card stack" aria-labelledby="v-time">
+                <div className="row"><h2 id="v-time" style={{ margin: 0, fontSize: 15 }}>When</h2><span className="spacer" />{closeBtn("time", "time")}</div>
+                <ol className="list">
+                  {[...events].sort((a, b) => String(a.occurred_start).localeCompare(String(b.occurred_start))).map((e) => (
+                    <li key={e.id}><button className="item" aria-current={selection === e.id ? "true" : undefined} onClick={() => void openEvent(e.id)}><span className="meta">{e.occurred_start ? fmtShort(e.occurred_start, tz) : "Time unknown"}</span><span className="item-title">{e.title}</span></button></li>
+                  ))}
+                </ol>
+              </section>
+            )}
+            {s.run && show("cov") && (
+              <div style={{ position: "relative" }}>
+                <Coverage run={s.run} tz={tz} />
+              </div>
+            )}
           </div>
           {closed.size > 0 && <div style={{ gridColumn: "1 / -1" }}><button className="btn sm ghost" onClick={() => setClosed(new Set())}>Restore closed panels ({closed.size})</button></div>}
         </div>
+        </>
       )}
 
       {focus && (

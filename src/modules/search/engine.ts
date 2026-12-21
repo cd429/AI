@@ -394,7 +394,7 @@ export async function getResults(ctx: RequestContext, runId: string, o: { cursor
   const rows = await q(
     `SELECT h.rank, h.score, h.why, h.group_key, r.id, r.source_id, r.title, r.excerpt, r.publisher, r.source_type, r.category, r.canonical_url,
             r.published_at, r.occurred_start, r.occurred_end, r.occurred_precision, r.location_type, r.location_label, r.precision_m,
-            r.evidence_state, r.record_status, r.syndication_group, r.original_record_id, r.current_version, r.synthetic, r.rights,
+            r.evidence_state, r.record_status, r.syndication_group, r.original_record_id, r.current_version, r.synthetic, r.rights, r.first_retrieved_at,
             ST_AsGeoJSON(r.geom)::json AS geometry,
             (SELECT json_agg(json_build_object('eventId', ee.event_id, 'role', ee.role)) FROM event_evidence ee WHERE ee.record_id = r.id) AS events
        FROM search_hits h JOIN source_records r ON r.id = h.record_id

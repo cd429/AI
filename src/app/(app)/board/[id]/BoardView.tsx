@@ -40,6 +40,7 @@ export function BoardView({ id }: { id: string }) {
   const [view, setView] = useState({ x: 0, y: 0, k: 0.7 });
   const [sel, setSel] = useState<{ type: "node" | "edge"; id: string } | null>(null);
   const [mode, setMode] = useState<"wall" | "list">("wall");
+  const [present, setPresent] = useState(false);
   const [compare, setCompare] = useState<string[]>([]);
   const [menu, setMenu] = useState<{ x: number; y: number; node: Node } | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -94,11 +95,10 @@ export function BoardView({ id }: { id: string }) {
     },
     [visible],
   );
-  const fitted = useRef(false);
-  useEffect(() => {
+  const readableView = useCallback(() => {
     const el = stage.current;
-    if (!fitted.current && visible.length && el) {
-      fitted.current = true;
+    if (!el || !visible.length) return;
+    {
       // Open at a readable scale: fit everything if that keeps cards legible, otherwise center on the question.
       const b = bounds(visible);
       const k = Math.min((el.clientWidth - 80) / (b.maxX - b.minX), (el.clientHeight - 80) / (b.maxY - b.minY));
@@ -110,6 +110,13 @@ export function BoardView({ id }: { id: string }) {
       }
     }
   }, [visible, fit]);
+  const fitted = useRef(false);
+  useEffect(() => {
+    if (!fitted.current && visible.length && stage.current) {
+      fitted.current = true;
+      readableView();
+    }
+  }, [visible, readableView]);
 
   const flush = useCallback(() => {
     if (!dirty.current.size) return;
@@ -243,11 +250,20 @@ export function BoardView({ id }: { id: string }) {
   };
 
   useEffect(() => {
+    document.documentElement.toggleAttribute("data-present", present);
+    if (present) requestAnimationFrame(() => readableView());
+    return () => document.documentElement.removeAttribute("data-present");
+    // fit is stable enough for this one-shot; re-fitting on every fit identity change would fight the user's pan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [present]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.closest("input, textarea, select, [contenteditable=true]")) return;
-      if (e.key === "Escape") setSel(null);
+      if (e.key === "Escape") { if (present) setPresent(false); else setSel(null); }
       if (e.key === "f" && !e.metaKey && !e.ctrlKey) fit();
+      if (e.key === "p" && !e.metaKey && !e.ctrlKey) setPresent((v) => !v);
       if ((e.key === "z" || e.key === "Z") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         undo();
@@ -269,7 +285,15 @@ export function BoardView({ id }: { id: string }) {
   const cmp = compare.map((cid) => byId.get(cid)).filter((n): n is Node => !!n?.record);
 
   return (
-    <div className="board-shell">
+    <div className={`board-shell${present ? " present" : ""}`}>
+      {present && (
+        <div className="present-bar">
+          <span className="present-title">{data.board.question ?? data.board.title}</span>
+          <span className={`badge ${synthetic ? "training" : ""}`}>{synthetic ? "Fictional training data" : `Public sources · ${recCount} records · ${famCount} source families`}</span>
+          <span className="spacer" />
+          <button className="btn sm" onClick={() => setPresent(false)}>Exit present (Esc)</button>
+        </div>
+      )}
       <header className="board-head">
         <div className="board-q">
           <div className="meta">Investigation board{synthetic ? " · training (fictional)" : ""}</div>
@@ -291,6 +315,7 @@ export function BoardView({ id }: { id: string }) {
           <button className="btn sm" disabled={cmp.length < 2} onClick={() => setSel(null)} aria-describedby="cmp-hint"><Columns2 size={14} aria-hidden /> Compare {cmp.length}/2</button>
           <span id="cmp-hint" className="sr-only">Pick two source records with Add to compare.</span>
           <button className="btn sm" onClick={undo} disabled={!canUndo} title="Undo layout change (Ctrl+Z)">Undo</button>
+          <button className="btn sm" onClick={() => setPresent(true)} title="Present on a wall display (P)">Present</button>
         </div>
       </header>
       <div className="board-body">

@@ -60,7 +60,7 @@ export function useSearchMachine() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const plan = useCallback(async (text: string, opts: { bbox?: number[] | null; excludeUnverified?: boolean; mode?: string; sort?: string } = {}) => {
+  const plan = useCallback(async (text: string, opts: { bbox?: number[] | null; excludeUnverified?: boolean; mode?: string; sort?: string; since?: string | null } = {}) => {
     const req = ++reqRef.current;
     d({ t: "plan", text, req });
     try {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bell, BookOpen, Network, SquareTerminal, Compass, Database, FileText, GitBranch, Globe2, HelpCircle, LogOut, Map as MapIcon, Search, Settings, Sparkles, Clock3, Wrench,
+  Bell, BookOpen, MessagesSquare, Network, SquareTerminal, Compass, Database, FileText, GitBranch, Globe2, HelpCircle, LogOut, Map as MapIcon, Search, Settings, Sparkles, Clock3, Wrench,
 } from "lucide-react";
 import { useApp } from "./AppContext";
 import { Logo } from "./Logo";
@@ -11,21 +11,22 @@ import { api } from "./api";
 
 const NAV = [
   { href: "/command", label: "Command", icon: MapIcon, key: "c" },
-  { href: "/search", label: "Discover", icon: Search, key: "s" },
-  { href: "/terminal", label: "Terminal", icon: SquareTerminal, key: "q" },
+  { href: "/query", label: "Query", icon: SquareTerminal, key: "q" },
+  { href: "/social", label: "Social", icon: MessagesSquare, key: "s" },
   { href: "/board", label: "Board", icon: Network, key: "b" },
-  { href: "/vision", label: "Ask", icon: Sparkles, key: "v" },
-  { href: "/notebooks", label: "Notebooks", icon: BookOpen, key: "n" },
+  { href: "/vision", label: "Vision", icon: Sparkles, key: "v" },
   { href: "/reports", label: "Reports", icon: FileText, key: "r" },
-  { href: "/sources", label: "Sources", icon: Database, key: "o" },
 ];
 const TOOLS = [
+  { href: "/search", label: "Discover", icon: Search, key: "d" },
+  { href: "/notebooks", label: "Notebooks", icon: BookOpen, key: "n" },
   { href: "/explore", label: "Explore", icon: Compass, key: "e" },
   { href: "/timeline", label: "Timeline", icon: Clock3, key: "t" },
   { href: "/graph", label: "Graph", icon: GitBranch, key: "g" },
   { href: "/alerts", label: "Alerts", icon: Bell, key: "a" },
 ];
 const MISC = [
+  { href: "/sources", label: "Sources", icon: Database, key: "o" },
   { href: "/settings", label: "Settings", icon: Settings, key: "," },
   { href: "/help", label: "Help", icon: HelpCircle, key: "h" },
   { href: "/start", label: "Getting started", icon: Globe2, key: "" },
@@ -186,6 +187,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <span className="tip" aria-hidden>Tools</span>
         </button>
         <div className="spacer" />
+        <Link href="/sources" className="rail-extra" aria-current={path === "/sources" || path.startsWith("/sources/") ? "page" : undefined} aria-label="Sources">
+          <Database size={20} aria-hidden />
+          <span className="tip" aria-hidden>Sources</span>
+        </Link>
         <Link href="/settings" className="rail-extra" aria-current={path === "/settings" ? "page" : undefined} aria-label="Settings">
           <Settings size={20} aria-hidden />
           <span className="tip" aria-hidden>Settings</span>

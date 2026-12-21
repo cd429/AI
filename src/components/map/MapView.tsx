@@ -28,12 +28,12 @@ export interface ContextTarget {
 }
 
 const STATE_COLOR: Record<string, string> = {
-  corroborated: "#45C5B0",
-  reported: "#62D9E8",
-  disputed: "#F1C477",
-  unverified: "#F1C477",
-  corrected: "#C2B0F4",
-  retracted: "#FF8277",
+  corroborated: "#71ab8a",
+  reported: "#8faea9",
+  disputed: "#c9a56f",
+  unverified: "#c9a56f",
+  corrected: "#9caebb",
+  retracted: "#c97676",
 };
 
 function eventsToGeo(events: MapEvent[]) {
@@ -43,7 +43,7 @@ function eventsToGeo(events: MapEvent[]) {
     if (!e.anchor) continue;
     const [lon, lat] = e.anchor.coordinates as [number, number];
     if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
-    const props = { id: e.id, title: e.title, state: e.state, color: STATE_COLOR[e.state] ?? "#9CB0BE", approx: e.location_type !== "point" ? 1 : 0, official: e.has_official ? 1 : 0 };
+    const props = { id: e.id, title: e.title, state: e.state, color: STATE_COLOR[e.state] ?? "#8c939a", approx: e.location_type !== "point" ? 1 : 0, official: e.has_official ? 1 : 0 };
     points.push({ type: "Feature", properties: props, geometry: e.anchor });
     if (e.geometry && (e.geometry.type === "Polygon" || e.geometry.type === "MultiPolygon")) areas.push({ type: "Feature", properties: props, geometry: e.geometry });
   }
@@ -77,6 +77,7 @@ export function MapView({
 }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
+  const startZoomRef = useRef<number | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const cb = useRef({ onSelect, onContext, onMove });
@@ -95,10 +96,15 @@ export function MapView({
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
         const css = getComputedStyle(document.documentElement);
         const v = (n: string, d: string) => css.getPropertyValue(n).trim() || d;
+        // A world view fills the canvas: globe diameter ≈ 512·2^z/π px, so size the start zoom to ~92% of the shorter side.
+        const box = el.current.getBoundingClientRect();
+        const worldZoom = Math.max(initial.zoom, Math.log2((0.92 * Math.max(320, Math.min(box.width, box.height)) * Math.PI) / 512));
+        const startZoom = initial.zoom < 3 ? worldZoom : initial.zoom;
+        startZoomRef.current = startZoom;
         map = new ml.Map({
           container: el.current,
           center: initial.center,
-          zoom: initial.zoom,
+          zoom: startZoom,
           attributionControl: { compact: true, customAttribution: "Natural Earth (public domain)" },
           fadeDuration: reduce ? 0 : 200,
           maxPitch: 0,
@@ -128,40 +134,40 @@ export function MapView({
               events: { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterRadius: 38, clusterMaxZoom: 9 },
             },
             layers: [
-              { id: "bg", type: "background", paint: { "background-color": v("--ocean", "#0C2336") } },
-              { id: "land", type: "fill", source: "countries", paint: { "fill-color": v("--land", "#304C5F"), "fill-opacity": 0.92 } },
-              { id: "borders", type: "line", source: "countries", paint: { "line-color": v("--coast", "#7196AA"), "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.4, 6, 1.1], "line-opacity": 0.7 } },
-              { id: "scn-land", type: "fill", source: "scenario", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": v("--land", "#304C5F"), "fill-opacity": 1 } },
-              { id: "scn-coast", type: "line", source: "scenario", filter: ["==", ["geometry-type"], "Polygon"], paint: { "line-color": v("--coast", "#7196AA"), "line-width": 1.4 } },
+              { id: "bg", type: "background", paint: { "background-color": v("--ocean", "#15171a") } },
+              { id: "land", type: "fill", source: "countries", paint: { "fill-color": v("--land", "#2b2e32"), "fill-opacity": 0.92 } },
+              { id: "borders", type: "line", source: "countries", paint: { "line-color": v("--coast", "#6e767e"), "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.4, 6, 1.1], "line-opacity": 0.7 } },
+              { id: "scn-land", type: "fill", source: "scenario", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": v("--land", "#2b2e32"), "fill-opacity": 1 } },
+              { id: "scn-coast", type: "line", source: "scenario", filter: ["==", ["geometry-type"], "Polygon"], paint: { "line-color": v("--coast", "#6e767e"), "line-width": 1.4 } },
               { id: "area-fill", type: "fill", source: "areas", paint: { "fill-color": ["get", "color"], "fill-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.32, 0.14] } },
               { id: "area-line", type: "line", source: "areas", paint: { "line-color": ["get", "color"], "line-width": 1.4, "line-dasharray": [2, 2] } },
               {
                 id: "place-labels", type: "symbol", source: "places", minzoom: 2.5,
                 layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11.5, "text-max-width": 8 },
-                paint: { "text-color": v("--text-2", "#C2D2DC"), "text-halo-color": v("--bg", "#080F19"), "text-halo-width": 1.3 },
+                paint: { "text-color": v("--text-2", "#b5b9bd"), "text-halo-color": v("--bg", "#111214"), "text-halo-width": 1.3 },
               },
               {
                 id: "country-labels", type: "symbol", source: "countryLabels", maxzoom: 5,
                 layout: { "text-field": ["get", "NAME"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 1, 10, 4, 13], "symbol-sort-key": ["get", "MIN_LABEL"], "text-max-width": 7 },
-                paint: { "text-color": v("--text-3", "#9CB0BE"), "text-halo-color": v("--bg", "#080F19"), "text-halo-width": 1.2 },
+                paint: { "text-color": v("--text-3", "#8c939a"), "text-halo-color": v("--bg", "#111214"), "text-halo-width": 1.2 },
               },
               {
                 id: "scn-labels", type: "symbol", source: "scenario", minzoom: 6,
                 layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 12.5, "text-offset": [0, 1.2] },
-                paint: { "text-color": v("--amber", "#F1C477"), "text-halo-color": v("--bg", "#080F19"), "text-halo-width": 1.4 },
+                paint: { "text-color": v("--amber", "#c9a56f"), "text-halo-color": v("--bg", "#111214"), "text-halo-width": 1.4 },
               },
-              { id: "clusters", type: "circle", source: "events", filter: ["has", "point_count"], paint: { "circle-color": v("--elevated", "#192B3A"), "circle-stroke-color": v("--cyan", "#62D9E8"), "circle-stroke-width": 2, "circle-radius": ["step", ["get", "point_count"], 15, 10, 19, 50, 24] } },
-              { id: "cluster-count", type: "symbol", source: "events", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12 }, paint: { "text-color": v("--text", "#EFF7FA") } },
+              { id: "clusters", type: "circle", source: "events", filter: ["has", "point_count"], paint: { "circle-color": v("--elevated", "#26292c"), "circle-stroke-color": v("--cyan", "#8faea9"), "circle-stroke-width": 2, "circle-radius": ["step", ["get", "point_count"], 15, 10, 19, 50, 24] } },
+              { id: "cluster-count", type: "symbol", source: "events", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12 }, paint: { "text-color": v("--text", "#f2f3f4") } },
               {
                 id: "pts-halo", type: "circle", source: "events", filter: ["!", ["has", "point_count"]],
-                paint: { "circle-radius": ["case", ["boolean", ["feature-state", "sel"], false], 15, 0], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": v("--text", "#EFF7FA"), "circle-stroke-width": 2 },
+                paint: { "circle-radius": ["case", ["boolean", ["feature-state", "sel"], false], 15, 0], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": v("--text", "#f2f3f4"), "circle-stroke-width": 2 },
               },
               {
                 id: "pts", type: "circle", source: "events", filter: ["!", ["has", "point_count"]],
                 paint: {
                   "circle-radius": ["case", ["==", ["get", "approx"], 1], 7, 8],
                   "circle-color": ["get", "color"],
-                  "circle-stroke-color": v("--bg", "#080F19"),
+                  "circle-stroke-color": v("--bg", "#111214"),
                   "circle-stroke-width": ["case", ["==", ["get", "official"], 1], 3, 1.5],
                   "circle-opacity": ["case", ["==", ["get", "state"], "retracted"], 0.45, 1],
                 },
@@ -174,7 +180,7 @@ export function MapView({
           apiRef.current = {
             zoomIn: () => map!.zoomIn({ duration: reduce ? 0 : 250 }),
             zoomOut: () => map!.zoomOut({ duration: reduce ? 0 : 250 }),
-            reset: () => map!.easeTo({ center: initial.center, zoom: initial.zoom, duration: reduce ? 0 : 600 }),
+            reset: () => map!.easeTo({ center: initial.center, zoom: startZoomRef.current ?? initial.zoom, duration: reduce ? 0 : 600 }),
             flyTo: (center, zoom) => map!.easeTo({ center, zoom: zoom ?? Math.max(map!.getZoom(), 8), duration: reduce ? 0 : 700 }),
           };
         map.on("error", (e) => console.warn("[map]", String((e as unknown as { error?: { message?: string } }).error?.message ?? "error")));

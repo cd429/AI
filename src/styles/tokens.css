@@ -1,23 +1,27 @@
 /* NEXAVRYN design tokens. One system; adjust tokens rather than adding one-off colors. */
 :root {
-  --bg: #080f19;
-  --deep: #0b1420;
-  --panel: #101d2b;
-  --elevated: #192b3a;
-  --sep: #304654;
-  --ocean: #0c2336;
-  --land: #304c5f;
-  --coast: #7196aa;
-  --text: #eff7fa;
-  --text-2: #c2d2dc;
-  --text-3: #9cb0be;
-  --cyan: #62d9e8;
-  --teal: #45c5b0;
-  --lavender: #c2b0f4;
-  --amber: #f1c477;
-  --critical: #ff8277;
-  --focus: #62d9e8;
-  --on-accent: #06202a;
+  /* Graphite foundation (owner directive 2026-12-21): neutral charcoal, sparse desaturated teal. */
+  --bg: #111214;          /* canvas */
+  --deep: #17191b;        /* shell */
+  --panel: #1e2023;       /* surface */
+  --elevated: #26292c;    /* raised */
+  --hover: #2e3236;
+  --sep: #32363b;         /* bevel */
+  --border-strong: #454a50;
+  --ocean: #15171a;
+  --land: #2b2e32;
+  --coast: #6e767e;
+  --text: #f2f3f4;
+  --text-2: #b5b9bd;
+  --text-3: #8c939a;
+  --cyan: #8faea9;        /* accent */
+  --accent-bright: #cad8d6;
+  --teal: #71ab8a;        /* status-success */
+  --lavender: #9caebb;    /* status-info */
+  --amber: #c9a56f;       /* status-warning */
+  --critical: #c97676;    /* status-danger */
+  --focus: #cad8d6;
+  --on-accent: #111214;
 
   --st-official: var(--cyan);
   --st-publisher: var(--lavender);
@@ -31,8 +35,8 @@
   --fs-meta: 12.5px;
   --fs-body: 14.5px;
   --fs-lead: 16px;
-  --radius: 10px;
-  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-sm: 5px;
   --topbar-h: 52px;
   --rail-w: 60px;
   --panel-w: 380px;
