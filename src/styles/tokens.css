@@ -1,0 +1,81 @@
+/* MERIDIAN design tokens. One system; adjust tokens rather than adding one-off colors. */
+:root {
+  --bg: #080f19;
+  --deep: #0b1420;
+  --panel: #101d2b;
+  --elevated: #192b3a;
+  --sep: #304654;
+  --ocean: #0c2336;
+  --land: #304c5f;
+  --coast: #7196aa;
+  --text: #eff7fa;
+  --text-2: #c2d2dc;
+  --text-3: #9cb0be;
+  --cyan: #62d9e8;
+  --teal: #45c5b0;
+  --lavender: #c2b0f4;
+  --amber: #f1c477;
+  --critical: #ff8277;
+  --focus: #62d9e8;
+  --on-accent: #06202a;
+
+  --st-official: var(--cyan);
+  --st-publisher: var(--lavender);
+  --st-community: var(--amber);
+  --st-corroborated: var(--teal);
+  --st-disputed: var(--amber);
+  --st-retracted: var(--critical);
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --fs-meta: 12.5px;
+  --fs-body: 14.5px;
+  --fs-lead: 16px;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --topbar-h: 52px;
+  --rail-w: 60px;
+  --panel-w: 380px;
+  --shadow: 0 8px 30px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f3f6f8;
+  --deep: #e8eef2;
+  --panel: #ffffff;
+  --elevated: #f0f4f7;
+  --sep: #c9d5dd;
+  --ocean: #cfe0ea;
+  --land: #f4f1ea;
+  --coast: #6c8ea2;
+  --text: #0d1b26;
+  --text-2: #2d4352;
+  --text-3: #4c6372;
+  --cyan: #00707f;
+  --teal: #0b7464;
+  --lavender: #5b45a8;
+  --amber: #8a5a00;
+  --critical: #b42318;
+  --focus: #0060df;
+  --on-accent: #ffffff;
+  --shadow: 0 6px 24px rgb(16 32 48 / 0.16);
+  color-scheme: light;
+}
+
+:root[data-theme="contrast"] {
+  --bg: #000000;
+  --deep: #000000;
+  --panel: #0a0a0a;
+  --elevated: #161616;
+  --sep: #8a8a8a;
+  --text: #ffffff;
+  --text-2: #f0f0f0;
+  --text-3: #d6d6d6;
+  --cyan: #7ff3ff;
+  --teal: #6fffd9;
+  --lavender: #e0d4ff;
+  --amber: #ffd98a;
+  --critical: #ff9c94;
+  --focus: #ffff00;
+}

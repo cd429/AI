@@ -1,0 +1,23 @@
+# MERIDIAN local infrastructure. Bound to loopback only. Volume name is project-unique.
+name: meridian
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    container_name: meridian-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: meridian
+      POSTGRES_USER: meridian
+      POSTGRES_PASSWORD: ${MERIDIAN_DB_PASSWORD:-meridian_local_only}
+    ports:
+      - "127.0.0.1:${MERIDIAN_DB_PORT:-54710}:5432"
+    volumes:
+      - meridian_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meridian -d meridian"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  meridian_pgdata:
+    name: meridian_pgdata
