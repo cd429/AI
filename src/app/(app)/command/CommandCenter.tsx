@@ -13,7 +13,7 @@ import { EvidenceCard, ClaimsList, type EventDetail } from "@/components/Evidenc
 import { AssistantPanel } from "@/components/Assistant";
 import { NotebookPicker } from "@/components/NotebookPicker";
 
-type Ev = MapEvent & { summary: string | null; occurred_start: string | null; occurred_precision: string; location_label: string | null; evidence_count: number; independent_reports: number; latest_published: string | null; has_official: boolean | null };
+type Ev = MapEvent & { summary: string | null; occurred_start: string | null; updated_at?: string | null; occurred_precision: string; location_label: string | null; evidence_count: number; independent_reports: number; latest_published: string | null; has_official: boolean | null };
 type Ungrouped = { id: string; title: string; publisher: string; source_type: string; published_at: string | null; location_type: string; evidence_state: string; record_status: string };
 type Bucket = { index: number; start: string; end: string; count: number; exact: number; approximate: number };
 
@@ -74,9 +74,18 @@ export function CommandCenter() {
     const my = ++seq.current;
     setLoading(true);
     try {
-      const [e, t] = await Promise.all([api<{ items: Ev[]; ungrouped: Ungrouped[] }>(`/api/events?${filters}&limit=300`), api<{ buckets: Bucket[]; unknownTime: number }>(`/api/timeline?${filters}&buckets=24`)]);
+      // The newest 300 events often include many unlocated items (zone alerts, advisories), so located events are fetched
+      // separately for the map and merged; nothing is invented or forced onto the map.
+      const [e, loc, t] = await Promise.all([
+        api<{ items: Ev[]; ungrouped: Ungrouped[] }>(`/api/events?${filters}&limit=300`),
+        api<{ items: Ev[] }>(`/api/events?${filters}&located=true&limit=400&cursor=0`),
+        api<{ buckets: Bucket[]; unknownTime: number }>(`/api/timeline?${filters}&buckets=24`),
+      ]);
       if (my !== seq.current) return;
-      setEvents(e.items);
+      const seen = new Set(e.items.map((x) => x.id));
+      const now = Date.now();
+      const key = (x: Ev) => Math.min(new Date(x.occurred_start ?? x.updated_at ?? 0).getTime() || 0, now);
+      setEvents([...e.items, ...loc.items.filter((x) => !seen.has(x.id))].sort((a, b) => key(b) - key(a)));
       setUngrouped(e.ungrouped);
       setBuckets(t);
       setErr(null);

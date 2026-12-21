@@ -7,6 +7,7 @@ import { audit } from "@/lib/audit";
 import { createRun, getRun, makePlan } from "@/modules/search/engine";
 import type { SearchPlan } from "@/modules/search/parse";
 import { localModelGenerate } from "./local-model";
+import { hostedModelGenerate } from "./hosted-model";
 
 export const ACTIONS = [
   "search_public_topic", "search_local_index", "set_time_range", "set_source_filter", "set_region_scope", "show_public_event",
@@ -61,7 +62,7 @@ export const AnswerRequest = z.object({
   runId: z.string().max(40).optional(),
   eventIds: z.array(z.string().max(40)).max(20).optional(),
   notebookId: z.string().max(40).optional(),
-  provider: z.enum(["deterministic", "local"]).optional(),
+  provider: z.enum(["deterministic", "local", "anthropic"]).optional(),
 });
 
 const HELP_TOPICS: { re: RegExp; text: string; href: string }[] = [
@@ -258,20 +259,21 @@ export async function answer(ctx: RequestContext, req: z.infer<typeof AnswerRequ
     "Claims grouped by stored review state; no model self-confidence used.",
   ];
   let shortAnswer = short;
-  const wantLocal = (req.provider ?? env().MODEL_PROVIDER) === "local";
-  if (wantLocal && all.length) {
+  const wanted = req.provider ?? env().MODEL_PROVIDER;
+  if ((wanted === "local" || wanted === "anthropic") && all.length) {
     const allowed = new Map<string, string>();
     for (const id of allIds) {
       const r = await q1<{ title: string; excerpt: string | null; rights: { modelProcessing?: boolean } }>(`SELECT title, excerpt, rights FROM source_records WHERE id = $1 AND workspace_id = $2`, [id, ctx.workspaceId]);
       if (r?.rights?.modelProcessing) allowed.set(id, `${r.title}\n${r.excerpt ?? ""}`.slice(0, 700));
     }
-    const lm = await localModelGenerate(ctx, req.question, allowed, sections);
+    const label = wanted === "local" ? "Local model" : "Hosted model";
+    const lm = wanted === "local" ? await localModelGenerate(ctx, req.question, allowed, sections) : await hostedModelGenerate(ctx, req.question, allowed, sections);
     if (lm.ok) {
       shortAnswer = lm.text;
-      provider = { kind: "local", model: lm.model };
-      assembly.push(`Local model ${lm.model} wrote the summary from ${allowed.size} permitted excerpts; ${lm.droppedCitations} unverifiable citation(s) removed; claims and citations remain the deterministic set.`);
+      provider = { kind: wanted === "local" ? "local" : "approved-cloud", model: lm.model };
+      assembly.push(`${label} ${lm.model} wrote the summary from ${allowed.size} permitted excerpts; ${lm.droppedCitations} unverifiable citation(s) removed; claims and citations remain the deterministic set.`);
     } else {
-      assembly.push(`Local model unavailable (${lm.reason}); deterministic summary shown.`);
+      assembly.push(`${label} unavailable (${lm.reason}); deterministic summary shown.`);
     }
   }
 

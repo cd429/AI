@@ -110,6 +110,8 @@ export function MapView({
             sources: {
               countries: { type: "geojson", data: "/geo/countries-50m.geojson" },
               places: { type: "geojson", data: "/geo/places-110m.geojson" },
+              // One point per country (Natural Earth LABEL_X/Y). Labelling the polygon source repeated names per tile and island.
+              countryLabels: { type: "geojson", data: "/geo/country-labels.geojson" },
               scenario: {
                 type: "geojson",
                 data: {
@@ -139,8 +141,8 @@ export function MapView({
                 paint: { "text-color": v("--text-2", "#C2D2DC"), "text-halo-color": v("--bg", "#080F19"), "text-halo-width": 1.3 },
               },
               {
-                id: "country-labels", type: "symbol", source: "countries", maxzoom: 5,
-                layout: { "text-field": ["get", "NAME"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 1, 10, 4, 13], "symbol-placement": "point" },
+                id: "country-labels", type: "symbol", source: "countryLabels", maxzoom: 5,
+                layout: { "text-field": ["get", "NAME"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 1, 10, 4, 13], "symbol-sort-key": ["get", "MIN_LABEL"], "text-max-width": 7 },
                 paint: { "text-color": v("--text-3", "#9CB0BE"), "text-halo-color": v("--bg", "#080F19"), "text-halo-width": 1.2 },
               },
               {

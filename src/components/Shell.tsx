@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bell, BookOpen, Network, Compass, Database, FileText, GitBranch, Globe2, HelpCircle, LogOut, Map as MapIcon, Search, Settings, Sparkles, Clock3, Wrench,
+  Bell, BookOpen, Network, SquareTerminal, Compass, Database, FileText, GitBranch, Globe2, HelpCircle, LogOut, Map as MapIcon, Search, Settings, Sparkles, Clock3, Wrench,
 } from "lucide-react";
 import { useApp } from "./AppContext";
 import { Logo } from "./Logo";
@@ -12,6 +12,7 @@ import { api } from "./api";
 const NAV = [
   { href: "/command", label: "Command", icon: MapIcon, key: "c" },
   { href: "/search", label: "Discover", icon: Search, key: "s" },
+  { href: "/terminal", label: "Terminal", icon: SquareTerminal, key: "q" },
   { href: "/board", label: "Board", icon: Network, key: "b" },
   { href: "/vision", label: "Ask", icon: Sparkles, key: "v" },
   { href: "/notebooks", label: "Notebooks", icon: BookOpen, key: "n" },

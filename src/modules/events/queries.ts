@@ -11,6 +11,7 @@ export interface EventFilter {
   states?: string[];
   officialOnly?: boolean;
   hideUnverified?: boolean;
+  located?: boolean;
   text?: string | null;
   runId?: string | null; // restrict to events touched by a search snapshot
   limit?: number;
@@ -50,6 +51,7 @@ function filterSql(ctx: RequestContext, f: EventFilter, params: unknown[]): stri
   }
   if (f.officialOnly) where.push(`EXISTS (SELECT 1 FROM event_evidence ee JOIN source_records r ON r.id = ee.record_id WHERE ee.event_id = e.id AND r.source_type = 'official' AND ee.role IN ('supports','corrects'))`);
   if (f.hideUnverified) where.push(`e.state <> 'unverified'`);
+  if (f.located) where.push(`e.geom IS NOT NULL`);
   if (f.text) {
     params.push(f.text.slice(0, 200));
     where.push(`(e.title ILIKE '%' || replace(replace(replace($${params.length}, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%')`);
@@ -80,7 +82,8 @@ export async function listEvents(ctx: RequestContext, f: EventFilter) {
             (SELECT array_agg(DISTINCT r.source_id) FROM event_evidence ee JOIN source_records r ON r.id = ee.record_id WHERE ee.event_id = e.id) AS source_ids
        FROM events e
       WHERE ${where}
-      ORDER BY coalesce(e.occurred_start, e.updated_at) DESC, e.id
+      -- Future-dated items (e.g. alerts that start later) are ranked as "now" so they don't crowd out current located events.
+      ORDER BY LEAST(coalesce(e.occurred_start, e.updated_at), now()) DESC, (e.geom IS NULL), e.id
       LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
   );
