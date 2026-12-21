@@ -126,3 +126,18 @@ export async function seedDemo(opts: { reset?: boolean } = {}) {
     return { records: counts[0]?.n ?? 0 };
   });
 }
+
+let seeding: Promise<unknown> | null = null;
+/**
+ * First-run convenience: if the training workspace has no records (fresh database),
+ * seed the fictional scenario once. Never touches the public-research workspace.
+ */
+export async function ensureDemoSeeded() {
+  const r = await q<{ n: number }>(`SELECT count(*)::int AS n FROM source_records WHERE workspace_id = $1`, [DEMO_WS]);
+  if ((r[0]?.n ?? 0) > 0) return false;
+  seeding ??= seedDemo().finally(() => {
+    seeding = null;
+  });
+  await seeding;
+  return true;
+}
