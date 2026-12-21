@@ -132,7 +132,7 @@ export function Vision() {
       {s.error && <div className="notice err" role="alert" style={{ maxWidth: 820, margin: "0 auto 16px" }}>{s.error} <button className="btn sm" onClick={() => void m.plan(s.text)}>Retry</button></div>}
       {s.phase === "refused" && s.plan && (
         <div className="notice err" role="alert" style={{ maxWidth: 820, margin: "0 auto" }}>
-          <strong>Not something Meridian does.</strong> {s.plan.notes.join(" ")} Try a public event, an official statement, or an area instead.
+          <strong>Not something Nexavryn does.</strong> {s.plan.notes.join(" ")} Try a public event, an official statement, or an area instead.
         </div>
       )}
 

@@ -42,7 +42,7 @@ export function NotebooksPage() {
           <label className="field">Purpose (what question this notebook answers)<textarea className="textarea" required minLength={10} maxLength={1000} value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} /></label>
           <label className="field">Scope note (optional)<input className="input" maxLength={1000} value={f.scopeNote} onChange={(e) => setF({ ...f, scopeNote: e.target.value })} /></label>
           <label className="check"><input type="checkbox" checked={f.ent} onChange={(e) => setF({ ...f, ent: e.target.checked })} required /> I&apos;m entitled to use any material I add here, and I&apos;ll only upload documents I&apos;m allowed to analyze.</label>
-          <label className="check"><input type="checkbox" checked={f.sens} onChange={(e) => setF({ ...f, sens: e.target.checked })} required /> This notebook won&apos;t hold criminal-justice, medical, or other regulated records. Meridian is not approved for them.</label>
+          <label className="check"><input type="checkbox" checked={f.sens} onChange={(e) => setF({ ...f, sens: e.target.checked })} required /> This notebook won&apos;t hold criminal-justice, medical, or other regulated records. Nexavryn is not approved for them.</label>
           {err && <div className="notice err" role="alert">{err}</div>}
           <div className="row"><button className="btn primary" disabled={!f.ent || !f.sens}>Create notebook</button><button type="button" className="btn ghost" onClick={() => setOpen(false)}>Cancel</button></div>
         </form>

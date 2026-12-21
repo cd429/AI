@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw third-party JSON is untyped here; every candidate is validated by the zod Candidate schema in collect() before use. */
 import { XMLParser } from "fast-xml-parser";
 import type { AdapterContext, SourceAdapter, SourceManifest, SourceRights } from "../types";
+import { DISCOVERY_ADAPTERS } from "./discovery";
 import { clip, collect, parseJson, safeUrl, stripHtml, toIso, validLonLat } from "./util";
 
 const USGOV_RIGHTS = (attribution: string): SourceRights => ({
@@ -16,7 +17,7 @@ const USGOV_RIGHTS = (attribution: string): SourceRights => ({
 
 function ua(ctx: AdapterContext) {
   const contact = ctx.contact?.trim();
-  return contact ? `MERIDIAN-personal-research/0.1 (${contact})` : "MERIDIAN-personal-research/0.1";
+  return contact ? `NEXAVRYN-personal-research/0.2 (${contact})` : "NEXAVRYN-personal-research/0.2";
 }
 
 const base = {
@@ -643,7 +644,7 @@ export const gdelt: SourceAdapter = {
     approvedUse: "Link and metadata discovery only; article text stays with the publisher.",
     reviewState: "reviewed",
     reviewedAt: "2026-12-21",
-    probeResult: "Connection reset by peer at 2026-12-21 build probe — live availability unverified.",
+    probeResult: "Build container egress is rate-limited by GDELT (HTTP 429, shared IP); verify from the deployed host.",
     cadenceSec: 900,
     staleAfterSec: 3600,
     rateLimit: "GDELT asks for ≤1 request / 5 s.",
@@ -655,8 +656,8 @@ export const gdelt: SourceAdapter = {
     const terms = (ctx.query?.terms ?? []).filter(Boolean).slice(0, 6).map((t) => (/\s/.test(t) ? `"${t.replace(/"/g, "")}"` : t.replace(/[^\p{L}\p{N}-]/gu, "")));
     const qstr = terms.length ? terms.join(" ") : "disaster";
     return {
-      url: `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(qstr)}&mode=artlist&format=json&maxrecords=50&timespan=1d&sort=datedesc`,
-      fetch: { userAgent: ua(ctx), maxBytes: 2_000_000, timeoutMs: 12000 },
+      url: `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(qstr)}&mode=artlist&format=json&maxrecords=50&timespan=3d&sort=datedesc`,
+      fetch: { userAgent: ua(ctx), maxBytes: 2_000_000, timeoutMs: 18000 },
     };
   },
   normalize(body) {
@@ -689,7 +690,7 @@ export const gdelt: SourceAdapter = {
   },
 };
 
-export const LIVE_ADAPTERS: SourceAdapter[] = [usgs, nws, gdacs, eonet, kev, nhc, stateTravel, whoDon, swpc, emsc, gdelt];
+export const LIVE_ADAPTERS: SourceAdapter[] = [usgs, nws, gdacs, eonet, kev, nhc, stateTravel, whoDon, swpc, emsc, gdelt, ...DISCOVERY_ADAPTERS];
 
 export function liveManifest(id: string): SourceManifest | undefined {
   return LIVE_ADAPTERS.find((a) => a.manifest.id === id)?.manifest;

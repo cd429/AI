@@ -9,7 +9,7 @@ const STEPS = [
     id: "discover",
     name: "Discover",
     title: "Start with a question, not a feed",
-    body: "“What changed in Harbor County in the last 24 hours?” Meridian turns it into a plan you can read: the place, the time window relative to the scenario clock, and which of the nine fictional sources it will search.",
+    body: "“What changed in Harbor County in the last 24 hours?” Nexavryn turns it into a plan you can read: the place, the time window relative to the scenario clock, and which of the nine fictional sources it will search.",
     facts: ["13 fixture records across 9 fictional sources", "1 source (Harbor Radio) is set up to fail, so you can see partial results"],
   },
   {
@@ -23,7 +23,7 @@ const STEPS = [
     id: "verify",
     name: "Verify",
     title: "Compare the claims side by side",
-    body: "The Transport Office first estimated a 6 PM reopening, then corrected it: closed until at least 6 AM Monday. A Bayside Courier report says one lane opened. Meridian shows the correction, keeps the history, and marks the lane question as disputed.",
+    body: "The Transport Office first estimated a 6 PM reopening, then corrected it: closed until at least 6 AM Monday. A Bayside Courier report says one lane opened. Nexavryn shows the correction, keeps the history, and marks the lane question as disputed.",
     facts: ["Occurred 9:45 AM; first reported 10:20 AM; corrected 4:45 PM (EST)", "The community post has no exact time and stays unverified"],
   },
   {
@@ -123,7 +123,7 @@ export function Home() {
     <div className="home">
       <a href="#story" className="skip-link">Skip to the demonstration</a>
       <header className="home-nav">
-        <Link href="/" className="brand" style={{ width: "auto" }} aria-label="Meridian home"><Logo size={28} /><span className="brand-word">MERIDIAN</span></Link>
+        <Link href="/" className="brand" style={{ width: "auto" }} aria-label="Nexavryn home"><Logo size={28} /><span className="brand-word">NEXAVRYN</span></Link>
         <span className="spacer" />
         <button className="btn ghost sm" onClick={() => { const off = !reduced; setReduced(off); try { if (off) { localStorage.setItem("meridian.motion", "off"); document.documentElement.dataset.motion = "off"; } else { localStorage.removeItem("meridian.motion"); delete document.documentElement.dataset.motion; } } catch {} }} aria-pressed={reduced}>{reduced ? "Motion off" : "Pause motion"}</button>
         <Link className="btn ghost" href="/help">Help</Link>
@@ -135,7 +135,7 @@ export function Home() {
         <div className="hero-inner">
           <span className="badge training" style={{ marginBottom: 18 }}>Demonstration uses a fictional county</span>
           <h1 id="hero-title">Ask. Map. Verify.</h1>
-          <p className="lead">Meridian is a research workspace for public events. It shows what each source says, which reports are independent, what was corrected, and what is still unknown, with a citation behind every line.</p>
+          <p className="lead">Nexavryn is a research workspace for public events. It shows what each source says, which reports are independent, what was corrected, and what is still unknown, with a citation behind every line.</p>
           <div className="row" style={{ justifyContent: "center" }}>
             <Link className="btn primary lg" href="/command">Launch workspace</Link>
             <a className="btn lg" href="#story">Explore the demonstration</a>
@@ -182,7 +182,7 @@ export function Home() {
       )}
       {!reduced && <Cta />}
       <footer className="meta" style={{ textAlign: "center", padding: "24px 16px 40px" }}>
-        Basemap: Natural Earth (public domain). Harbor County, its agencies and publishers are fictional. Meridian does not identify or track private people.
+        Basemap: Natural Earth (public domain). Harbor County, its agencies and publishers are fictional. Nexavryn does not identify or track private people.
       </footer>
     </div>
   );

@@ -13,7 +13,7 @@ const fail = (m, fix) => {
 };
 const has = (cmd) => spawnSync(cmd, ["--version"], { stdio: "ignore" }).status === 0;
 
-console.log("MERIDIAN bootstrap");
+console.log("NEXAVRYN bootstrap");
 const [maj] = process.versions.node.split(".").map(Number);
 if (maj < 22) fail(`Node ${process.versions.node} found; Node 22+ is required`, "install Node 22 LTS or newer");
 ok(`Node ${process.versions.node}`);

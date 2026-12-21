@@ -143,7 +143,7 @@ export async function answer(ctx: RequestContext, req: z.infer<typeof AnswerRequ
       intent: "clarify",
       shortAnswer: plan.clarification ?? "What topic, place or time window should I look at?",
       sections: [],
-      limitations: ["MERIDIAN searches the local index and the sources you've enabled — never “every site”. See the Sources page for exact coverage."],
+      limitations: ["NEXAVRYN searches the local index and the sources you've enabled — never “every site”. See the Sources page for exact coverage."],
       coverage: null,
       suggestions: [{ action: "show_coverage", label: "See which sources are enabled", params: {}, classification: "read-only" }],
       assembly: ["Scope too broad to run a bounded search; asked one clarifying question."],

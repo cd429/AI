@@ -5,7 +5,8 @@ import { audit } from "@/lib/audit";
 import type { RequestContext } from "@/lib/context";
 import { env } from "@/lib/env";
 import { REGISTRY, sourcesForMode } from "@/modules/sources/registry";
-import { enqueue } from "@/modules/jobs/queue";
+import { enqueue, complete as completeJob, fail as failJob, type Job } from "@/modules/jobs/queue";
+import { runSource, type RunOutcome } from "@/modules/sources/runner";
 import { SCENARIO } from "../../../db/fixtures/harbor-county";
 import { parseQuery, SearchPlan, type SearchMode, type Sort } from "./parse";
 import { placeIndex } from "./places";
@@ -118,15 +119,23 @@ export async function eligibility(ctx: RequestContext, plan: SearchPlan): Promis
       rec.plannedStatus = "disabled";
       rec.reason = "Not approved/enabled. Enable it on the Sources page.";
     } else if (!c.last_success_at) {
-      rec.eligible = m.capabilities.keywordSearch === "native" && collectionOn;
-      rec.plannedStatus = rec.eligible ? "live query" : "awaiting first fetch";
-      rec.reason = rec.eligible ? "Queried live for this search." : collectionOn ? "No successful fetch yet." : "External collection is disabled.";
+      rec.eligible = collectionOn;
+      rec.plannedStatus = !collectionOn ? "collection off" : m.capabilities.keywordSearch === "native" ? "live query" : "refresh now";
+      rec.reason = !collectionOn
+        ? "External collection is turned off on this server (EXTERNAL_COLLECTION_ENABLED)."
+        : m.capabilities.keywordSearch === "native"
+          ? "Queried live for this search."
+          : "Never fetched: pulled from the source now, then filtered.";
     } else {
       const ageSec = (Date.now() - new Date(c.last_success_at).getTime()) / 1000;
       if (m.capabilities.keywordSearch === "native" && collectionOn) {
         rec.eligible = true;
         rec.plannedStatus = "live query";
         rec.reason = "Queried live for this search, plus previously stored results.";
+      } else if (collectionOn && ageSec > Math.max(m.cadenceSec, 300)) {
+        rec.eligible = true;
+        rec.plannedStatus = "refresh now";
+        rec.reason = `Last pull ${c.last_success_at} is older than its cadence: refreshed now, then filtered.`;
       } else {
         rec.eligible = true;
         rec.plannedStatus = ageSec > m.staleAfterSec ? "stale index" : "local index";
@@ -243,7 +252,7 @@ function score(r: HitRow, plan: SearchPlan): number {
 }
 
 export async function createRun(ctx: RequestContext, plan: SearchPlan, idempotencyKey?: string) {
-  if (plan.intent === "restricted") throw new AppError("policy_denied", "This request asks for private-person discovery, tracking or identification, which MERIDIAN does not do. Try a public-event or official-source search instead.");
+  if (plan.intent === "restricted") throw new AppError("policy_denied", "This request asks for private-person discovery, tracking or identification, which NEXAVRYN does not do. Try a public-event or official-source search instead.");
   if (plan.intent === "too-broad" || plan.clarification) throw new AppError("validation_failed", plan.clarification ?? "Search scope is too broad.");
   const daily = await q1<{ n: number }>(`SELECT count(*)::int AS n FROM search_runs WHERE workspace_id = $1 AND created_at > now() - interval '1 day'`, [ctx.workspaceId]);
   if ((daily?.n ?? 0) >= env().MAX_DAILY_QUERIES) throw new AppError("rate_limited", "Daily search budget reached (MAX_DAILY_QUERIES).");
@@ -254,6 +263,29 @@ export async function createRun(ctx: RequestContext, plan: SearchPlan, idempoten
     if (existing) return existing.id;
   }
   const runId = newId("srch");
+  // Sources whose local index is empty or older than cadence are pulled now (bounded), so the first search works
+  // without waiting for a scheduled worker. Failures are recorded per source and never counted as "searched".
+  const refreshed = new Map<string, RunOutcome>();
+  const toRefresh = elig.filter((e) => e.eligible && e.plannedStatus === "refresh now");
+  if (toRefresh.length) {
+    const outs = await boundedAll(toRefresh.map((e) => () => withDeadline(runSource(e.sourceId, { trigger: "search" }), 12_000, e.sourceId)), env().MAX_CONNECTOR_CONCURRENCY + 1);
+    toRefresh.forEach((e, i) => refreshed.set(e.sourceId, outs[i]!));
+    for (const e of toRefresh) {
+      const o = refreshed.get(e.sourceId)!;
+      const ok = o.status === "complete" || o.status === "partial" || o.status === "not-modified";
+      if (!ok && !e.lastSuccessAt) {
+        e.eligible = false;
+        e.plannedStatus = o.status === "timeout" ? "timeout" : o.status === "rate-limited" ? "rate-limited" : "error";
+        e.reason = `Fetch attempted and failed: ${o.message ?? o.errorCode ?? o.status}`;
+      } else if (!ok) {
+        e.plannedStatus = "stale index";
+        e.reason = `Refresh failed (${o.errorCode ?? o.status}); searched records from the last successful pull.`;
+      } else {
+        e.plannedStatus = "refreshed";
+        e.reason = `Pulled now (${o.fetched} items, ${o.inserted} new) and filtered locally.`;
+      }
+    }
+  }
   const localSources = elig.filter((e) => e.eligible).map((e) => e.sourceId);
   const liveQuery = elig.filter((e) => e.eligible && e.plannedStatus === "live query").map((e) => e.sourceId);
   const { rows, why } = await runLocalSearch(ctx, plan, localSources);
@@ -270,13 +302,15 @@ export async function createRun(ctx: RequestContext, plan: SearchPlan, idempoten
     for (const { r, s } of ranked) {
       await q(`INSERT INTO search_hits (run_id, record_id, rank, score, why, group_key) VALUES ($1,$2,$3,$4,$5,$6)`, [runId, r.id, ++rank, s, JSON.stringify(why.get(r.id) ?? []), r.syndication_group ?? r.id], c);
     }
-    for (const e of elig) {
+    const modeIds = new Set(sourcesForMode(ctx.mode).map((m) => m.id));
+    for (const e of elig.filter((x) => modeIds.has(x.sourceId))) {
       const returned = ranked.filter((x) => x.r.source_id === e.sourceId).length;
       const groupedCopies = ranked.filter((x) => x.r.source_id === e.sourceId && x.r.syndication_group && ranked.some((y) => y.r.syndication_group === x.r.syndication_group && y.r.id !== x.r.id && (y.r.published_at ?? "") < (x.r.published_at ?? ""))).length;
       const status = !e.eligible ? e.plannedStatus : e.plannedStatus === "live query" ? "querying" : e.plannedStatus === "cached" ? "cached" : e.plannedStatus === "stale index" ? "stale" : "complete";
+      const attempted = e.eligible || refreshed.has(e.sourceId);
       await q(
         `INSERT INTO search_source_outcomes (run_id, source_id, status, returned, accepted, excluded, grouped, reason, scope_note, checked_at, newest_upstream_at) VALUES ($1,$2,$3,$4,$5,0,$6,$7,$8, CASE WHEN $9 THEN now() ELSE NULL END, $10)`,
-        [runId, e.sourceId, status, returned, returned, groupedCopies, e.reason, e.scope, e.eligible, e.newestUpstreamAt],
+        [runId, e.sourceId, status, returned, returned, groupedCopies, e.reason, e.scope, attempted, refreshed.get(e.sourceId)?.newestUpstreamAt ?? e.newestUpstreamAt],
         c,
       );
     }
@@ -372,3 +406,60 @@ export async function getResults(ctx: RequestContext, runId: string, o: { cursor
 }
 
 export { sourcesForMode };
+
+/** Run thunks with bounded concurrency, preserving order. */
+export async function boundedAll<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {
+  const out: T[] = new Array(tasks.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.max(1, Math.min(limit, tasks.length)) }, async () => {
+      while (next < tasks.length) {
+        const i = next++;
+        out[i] = await tasks[i]!();
+      }
+    }),
+  );
+  return out;
+}
+
+async function withDeadline(p: Promise<RunOutcome>, ms: number, sourceId: string): Promise<RunOutcome> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<RunOutcome>((res) => {
+    t = setTimeout(() => res({ runId: "", status: "timeout", fetched: 0, inserted: 0, updated: 0, unchanged: 0, quarantined: 0, errorCode: "deadline", message: `${sourceId}: no answer within ${ms} ms` }), ms);
+  });
+  try {
+    return await Promise.race([p.catch((e) => ({ runId: "", status: "error" as const, fetched: 0, inserted: 0, updated: 0, unchanged: 0, quarantined: 0, errorCode: "exception", message: String((e as Error).message).slice(0, 200) })), timeout]);
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/**
+ * Execute this run's queued live-query jobs in the current process (used right after the response via `after()`,
+ * and again by the status endpoint if a run stalls). Jobs are leased with SKIP LOCKED, so a separate worker and
+ * this path never double-run the same job.
+ */
+export async function driveRun(runId: string, budgetMs = 25_000) {
+  const owner = `inline:${process.pid}`;
+  const jobs = await q<Job>(
+    `UPDATE jobs SET status='running', lease_owner=$2, lease_until=now() + interval '60 seconds', attempts = attempts + 1, updated_at = now()
+      WHERE id IN (SELECT id FROM jobs WHERE type = 'search-fetch' AND payload->>'runId' = $1
+                     AND ((status = 'queued') OR (status = 'running' AND lease_until < now()))
+                   FOR UPDATE SKIP LOCKED)
+      RETURNING id, workspace_id, type, payload, attempts, max_attempts`,
+    [runId, owner],
+  );
+  await Promise.all(
+    jobs.map(async (job) => {
+      const sid = String(job.payload.sourceId);
+      const r = await withDeadline(runSource(sid, { trigger: "search", query: { terms: (job.payload.terms as string[]) ?? [] } }), Math.min(budgetMs, 20_000), sid);
+      try {
+        await completeLiveSource(runId, sid, r);
+        await completeJob(job.id, owner, r);
+      } catch (e) {
+        await failJob(job, owner, (e as Error).message, false);
+      }
+    }),
+  );
+  return jobs.length;
+}

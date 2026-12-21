@@ -8,7 +8,7 @@ export interface Caps {
   authenticated: boolean;
   scenario: { name: string; now: string; timezone: string; center: [number, number]; bbox: [number, number, number, number] } | null;
   db: "up" | "down";
-  worker: { state: string; lastHeartbeat: string | null };
+  worker: { state: string; lastHeartbeat: string | null; runtime?: string };
   model: { provider: string; label: string; reachable: boolean; models: string[]; selected: string | null; reason?: string };
   collection: { enabled: boolean; paused: boolean; reason: string };
   map: { provider: string; offline: boolean };

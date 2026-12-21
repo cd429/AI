@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bell, BookOpen, Compass, Database, FileText, GitBranch, Globe2, HelpCircle, LogOut, Map as MapIcon, Search, Settings, Sparkles, Clock3, Wrench,
+  Bell, BookOpen, Network, Compass, Database, FileText, GitBranch, Globe2, HelpCircle, LogOut, Map as MapIcon, Search, Settings, Sparkles, Clock3, Wrench,
 } from "lucide-react";
 import { useApp } from "./AppContext";
 import { Logo } from "./Logo";
@@ -11,8 +11,9 @@ import { api } from "./api";
 
 const NAV = [
   { href: "/command", label: "Command", icon: MapIcon, key: "c" },
-  { href: "/search", label: "Search", icon: Search, key: "s" },
-  { href: "/vision", label: "Vision", icon: Sparkles, key: "v" },
+  { href: "/search", label: "Discover", icon: Search, key: "s" },
+  { href: "/board", label: "Board", icon: Network, key: "b" },
+  { href: "/vision", label: "Ask", icon: Sparkles, key: "v" },
   { href: "/notebooks", label: "Notebooks", icon: BookOpen, key: "n" },
   { href: "/reports", label: "Reports", icon: FileText, key: "r" },
   { href: "/sources", label: "Sources", icon: Database, key: "o" },
@@ -119,9 +120,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="app">
       <a href="#main" className="skip-link">Skip to content</a>
       <header className="topbar">
-        <Link href="/" className="brand" aria-label="Meridian home">
+        <Link href="/" className="brand" aria-label="Nexavryn home">
           <Logo />
-          <span className="brand-word hide-sm">MERIDIAN</span>
+          <span className="brand-word hide-sm">NEXAVRYN</span>
         </Link>
         <label className="mode-chip">
           <span className="sr-only">Workspace mode</span>

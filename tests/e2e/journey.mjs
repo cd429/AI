@@ -1,4 +1,4 @@
-// End-to-end journey + accessibility scan. Runs with Playwright (Chromium) against a running Meridian.
+// End-to-end journey + accessibility scan. Runs with Playwright (Chromium) against a running Nexavryn.
 // Usage: node tests/e2e/journey.mjs <baseUrl> <outDir> [username password]
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";

@@ -126,7 +126,7 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
     for (let hop = 0; hop <= maxRedirects; hop++) {
       await checkUrl(url, opts);
       const headers: Record<string, string> = {
-        "User-Agent": opts.userAgent ?? "MERIDIAN-personal-research/0.1",
+        "User-Agent": opts.userAgent ?? "NEXAVRYN-personal-research/0.1",
         Accept: opts.accept ?? "application/json, application/geo+json, application/xml;q=0.9, */*;q=0.1",
         "Accept-Encoding": "gzip, deflate",
       };

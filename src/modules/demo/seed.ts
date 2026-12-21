@@ -132,7 +132,22 @@ let seeding: Promise<unknown> | null = null;
  * First-run convenience: if the training workspace has no records (fresh database),
  * seed the fictional scenario once. Never touches the public-research workspace.
  */
+let baseChecked: Promise<unknown> | null = null;
+/** Once per process: make sure every registry source has a config row (new adapters ship disabled and unapproved). */
+export function ensureSourceRows() {
+  baseChecked ??= (async () => {
+    await ensureBase();
+    const runnable = REGISTRY.filter((m) => m.runnable && m.tier !== "fixture").map((m) => m.id);
+    await q(`UPDATE source_configs SET last_status = 'awaiting' WHERE workspace_id = $1 AND source_id = ANY($2::text[]) AND last_status IN ('needs-approval','not-configured','unsupported')`, [LIVE_WS, runnable]);
+  })().catch((e) => {
+    baseChecked = null;
+    throw e;
+  });
+  return baseChecked;
+}
+
 export async function ensureDemoSeeded() {
+  await ensureSourceRows();
   const r = await q<{ n: number }>(`SELECT count(*)::int AS n FROM source_records WHERE workspace_id = $1`, [DEMO_WS]);
   if ((r[0]?.n ?? 0) > 0) return false;
   seeding ??= seedDemo().finally(() => {

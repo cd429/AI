@@ -21,6 +21,9 @@ export type RunOutcome = {
   newestUpstreamAt?: string | null;
 };
 
+/** Minimum seconds between requests to one provider, from its documented guidance. */
+const MIN_INTERVAL_SEC: Record<string, number> = { "gdelt-doc": 6, wikipedia: 1, mastodon: 1 };
+
 export function adapterFor(id: string): SourceAdapter | undefined {
   return LIVE_ADAPTERS.find((a) => a.manifest.id === id);
 }
@@ -59,8 +62,8 @@ export async function runSource(sourceId: string, opts: RunOptions): Promise<Run
   }
   const paused = await q1<{ value: { paused: boolean } }>(`SELECT value FROM settings WHERE workspace_id = $1 AND key = 'collection'`, [LIVE_WS]);
   if (paused?.value?.paused) return { ...blank, status: "denied", errorCode: "collection_paused", message: "All external collection is paused in Settings" };
-  const cfg = await q1<{ enabled: boolean; approved_at: string | null; etag: string | null; last_modified: string | null; next_eligible_at: string | null }>(
-    `SELECT enabled, approved_at, etag, last_modified, next_eligible_at FROM source_configs WHERE workspace_id = $1 AND source_id = $2`,
+  const cfg = await q1<{ enabled: boolean; approved_at: string | null; etag: string | null; last_modified: string | null; next_eligible_at: string | null; last_attempt_at: string | null }>(
+    `SELECT enabled, approved_at, etag, last_modified, next_eligible_at, last_attempt_at FROM source_configs WHERE workspace_id = $1 AND source_id = $2`,
     [LIVE_WS, sourceId],
   );
   if (!cfg || !cfg.approved_at || (!cfg.enabled && opts.trigger !== "test")) {
@@ -68,6 +71,15 @@ export async function runSource(sourceId: string, opts: RunOptions): Promise<Run
   }
   if (opts.trigger === "schedule" && cfg.next_eligible_at && new Date(cfg.next_eligible_at) > new Date()) {
     return { ...blank, status: "denied", errorCode: "backoff", message: `Next eligible at ${cfg.next_eligible_at}` };
+  }
+  // Provider-requested spacing between requests (e.g. GDELT asks for at most one request every 5 s).
+  const minGap = MIN_INTERVAL_SEC[sourceId];
+  if (minGap && cfg.last_attempt_at) {
+    const waitMs = minGap * 1000 - (Date.now() - new Date(cfg.last_attempt_at).getTime());
+    if (waitMs > 0) {
+      if (waitMs > 8000) return { ...blank, status: "rate-limited", errorCode: "local_spacing", message: `Provider asks for ${minGap}s between requests; try again shortly` };
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
   }
   const ctx = ctxFor(opts.query);
   const req = adapter.request(ctx);

@@ -26,7 +26,7 @@ export function SignInForm() {
       <div className="row" style={{ gap: 10 }}>
         <Logo size={32} />
         <div>
-          <h1 style={{ margin: 0, fontSize: "1.35rem" }}>Sign in to Meridian</h1>
+          <h1 style={{ margin: 0, fontSize: "1.35rem" }}>Sign in to Nexavryn</h1>
           <p className="meta" style={{ margin: 0 }}>Private workspace. Accounts are created by the owner; there is no sign-up.</p>
         </div>
       </div>

@@ -39,7 +39,7 @@ export function SourcesPage() {
         )}
       </div>
       {live && !caps?.collection.enabled && <div className="notice" style={{ marginBottom: 12 }}>External collection is switched off on this server ({caps?.collection.reason}). Sources can be approved, but nothing is fetched until it is turned on.</div>}
-      {caps?.synthetic && <div className="notice info" style={{ marginBottom: 12 }}>Training mode uses fictional fixture sources only. The outage switch below exists only here, to show how Meridian behaves when a source fails.</div>}
+      {caps?.synthetic && <div className="notice info" style={{ marginBottom: 12 }}>Training mode uses fictional fixture sources only. The outage switch below exists only here, to show how Nexavryn behaves when a source fails.</div>}
       <div className="row" style={{ marginBottom: 12 }} role="group" aria-label="Filter sources">
         {(["all", "runnable", "off"] as const).map((f) => <button key={f} className={`btn sm ${filter === f ? "primary" : ""}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f === "all" ? "All" : f === "runnable" ? "Can run" : "Not available"}</button>)}
       </div>

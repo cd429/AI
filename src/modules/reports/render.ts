@@ -103,7 +103,7 @@ export function toCsv(c: ReportContent): string {
 }
 
 export async function toPdf(c: ReportContent, meta: { reportId: string; version: number; snapshotAt: string }): Promise<Buffer> {
-  const doc = new PDFDocument({ size: "LETTER", margins: { top: 56, bottom: 56, left: 56, right: 56 }, info: { Title: c.header.title, Author: "MERIDIAN (local)", Subject: c.header.label }, bufferPages: true });
+  const doc = new PDFDocument({ size: "LETTER", margins: { top: 56, bottom: 56, left: 56, right: 56 }, info: { Title: c.header.title, Author: "NEXAVRYN (local)", Subject: c.header.label }, bufferPages: true });
   const chunks: Buffer[] = [];
   doc.on("data", (d: Buffer) => chunks.push(d));
   const done = new Promise<Buffer>((res) => doc.on("end", () => res(Buffer.concat(chunks))));

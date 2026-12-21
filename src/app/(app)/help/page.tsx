@@ -13,7 +13,7 @@ const TERMS: [string, string][] = [
   ["Corrected / superseded", "A later record replaced an earlier one. Both stay visible so you can see what changed."],
   ["Retracted", "The publisher withdrew it. It is kept for the record but never counted as support."],
   ["Independent source", "A different organization, not a copy or rewrite of the same report."],
-  ["Approximate / region-only", "The source gives an area, not a point. Meridian shades the area instead of placing a false pin."],
+  ["Approximate / region-only", "The source gives an area, not a point. Nexavryn shades the area instead of placing a false pin."],
   ["Cached / stale", "Stored from an earlier fetch. The time it was retrieved is always shown."],
   ["Not searched", "A source that was outside the search. No result there proves nothing."],
   ["Training", "The fictional Harbor County scenario. Every record is made up and labeled."],
@@ -22,7 +22,7 @@ const TERMS: [string, string][] = [
 export default function HelpPage() {
   return (
     <div className="page" style={{ maxWidth: 900 }}>
-      <div className="page-head"><div><h1>Help</h1><p>How to use Meridian and what its labels mean.</p></div></div>
+      <div className="page-head"><div><h1>Help</h1><p>How to use Nexavryn and what its labels mean.</p></div></div>
       <section className="card stack" aria-labelledby="flow-h">
         <h2 id="flow-h" style={{ margin: 0 }}>A typical session</h2>
         <ol style={{ margin: 0 }}>
@@ -45,7 +45,7 @@ export default function HelpPage() {
       </section>
       <div style={{ height: 16 }} />
       <section className="card stack" aria-labelledby="lim-h">
-        <h2 id="lim-h" style={{ margin: 0 }}>What Meridian will not do</h2>
+        <h2 id="lim-h" style={{ margin: 0 }}>What Nexavryn will not do</h2>
         <p className="muted" style={{ margin: 0 }}>Find, identify, profile or follow private people; recognize faces or voices; read private groups or anything behind a login or paywall; claim agency approval, compliance or evidentiary status. Requests like that are declined with a short explanation and a public alternative.</p>
       </section>
     </div>

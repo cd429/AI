@@ -11,7 +11,7 @@ export interface Capabilities {
   authenticated: boolean;
   scenario: { name: string; now: string; timezone: string; center: [number, number]; bbox: [number, number, number, number] } | null;
   db: "up" | "down";
-  worker: { state: "running" | "stale" | "not-seen"; lastHeartbeat: string | null };
+  worker: { state: "running" | "stale" | "not-seen"; lastHeartbeat: string | null; runtime: "hosted" | "worker" };
   model: { provider: "deterministic" | "local"; label: string; reachable: boolean; models: string[]; selected: string | null; reason?: string };
   collection: { enabled: boolean; paused: boolean; reason: string };
   map: { provider: string; offline: boolean };
@@ -47,7 +47,7 @@ export async function capabilities(ctx: RequestContext): Promise<Capabilities> {
     authenticated: ctx.authenticated,
     scenario: ctx.mode === "demo" ? { name: SCENARIO.name, now: SCENARIO.now, timezone: SCENARIO.timezone, center: SCENARIO.center, bbox: SCENARIO.bbox } : null,
     db,
-    worker: { state: !hb ? "not-seen" : age < 120_000 ? "running" : "stale", lastHeartbeat: hb?.value.at ?? null },
+    worker: { state: !hb ? "not-seen" : age < (process.env.VERCEL ? 26 * 3600_000 : 120_000) ? "running" : "stale", lastHeartbeat: hb?.value.at ?? null, runtime: process.env.VERCEL ? "hosted" : "worker" },
     model: { provider: lm.selected ? "local" : "deterministic", label: lm.selected ? `Local model ${lm.selected}` : "Local search & templates", reachable: lm.reachable, models: lm.models, selected: lm.selected, ...(lm.reason ? { reason: lm.reason } : {}) },
     collection: { enabled, paused: !!paused?.value?.paused, reason: !enabled ? "EXTERNAL_COLLECTION_ENABLED=false" : paused?.value?.paused ? "Paused in Settings" : "Enabled for approved sources" },
     map: { provider: env().MAP_PROVIDER, offline: env().MAP_PROVIDER === "local" },

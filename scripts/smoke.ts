@@ -11,7 +11,7 @@ const check = (name: string, pass: boolean, detail = "") => {
 };
 
 async function main() {
-  console.log(`MERIDIAN smoke: ${base}`);
+  console.log(`NEXAVRYN smoke: ${base}`);
   const h = await fetch(`${base}/api/health`);
   const hj = (await h.json().catch(() => ({}))) as { status?: string };
   check("health endpoint", h.ok && hj.status === "ok", `${h.status} ${hj.status ?? ""}`);

@@ -14,7 +14,7 @@ const bad = (m: string, fix: string) => {
 };
 
 async function main() {
-  console.log("MERIDIAN doctor");
+  console.log("NEXAVRYN doctor");
   let e;
   try {
     e = env();

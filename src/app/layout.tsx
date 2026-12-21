@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Meridian", template: "%s · Meridian" },
+  title: { default: "NEXAVRYN", template: "%s · NEXAVRYN" },
   description: "A map-centered research workspace that shows what sources say, what is corroborated, and what is still unknown.",
   robots: { index: false, follow: false },
 };

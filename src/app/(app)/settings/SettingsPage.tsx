@@ -33,7 +33,7 @@ export function SettingsPage() {
   const rows: [string, string, string][] = caps
     ? [
         ["Database", caps.db === "up" ? "Connected" : "Down", caps.db === "up" ? "ok" : "error"],
-        ["Background worker", caps.worker.state === "running" ? `Running (last beat ${fmtTime(caps.worker.lastHeartbeat, tz)})` : caps.worker.state === "stale" ? `Stale since ${fmtTime(caps.worker.lastHeartbeat, tz)}` : "Not seen yet. Scheduled fetches run when the worker or hosted cron runs.", caps.worker.state === "running" ? "ok" : "warn"],
+        [caps.worker.runtime === "hosted" ? "Collection runtime" : "Background worker", caps.worker.runtime === "hosted" ? (caps.worker.lastHeartbeat ? `Hosted: searches fetch on demand; due sources refresh when you open the live workspace (at most every 10 min) and by a daily cron. Last pass ${fmtTime(caps.worker.lastHeartbeat, tz)}.` : "Hosted: searches fetch on demand. No background pass yet; one runs when you open the live workspace.") : caps.worker.state === "running" ? `Running (last beat ${fmtTime(caps.worker.lastHeartbeat, tz)})` : caps.worker.state === "stale" ? `Stale since ${fmtTime(caps.worker.lastHeartbeat, tz)}` : "Not seen yet. Start it with pnpm worker.", caps.worker.state === "running" ? "ok" : "warn"],
         ["Answers", caps.model.label + (caps.model.reason ? ` — ${caps.model.reason}` : ""), "ok"],
         ["External collection", caps.collection.reason, caps.collection.enabled && !caps.collection.paused ? "ok" : ""],
         ["Map", caps.map.offline ? "Local Natural Earth basemap (works offline)" : caps.map.provider, "ok"],
@@ -83,7 +83,7 @@ export function SettingsPage() {
       <section className="card stack" aria-labelledby="priv-h">
         <h2 id="priv-h" style={{ margin: 0 }}>Privacy and limits</h2>
         <ul className="muted" style={{ margin: 0 }}>
-          <li>Meridian researches public events and official statements. It does not look up, profile or track private people, and refuses requests that would.</li>
+          <li>Nexavryn researches public events and official statements. It does not look up, profile or track private people, and refuses requests that would.</li>
           <li>It is not approved for criminal-justice information, makes no compliance claim, and its reports are not certified evidence.</li>
           <li>Credentials for optional sources live only in server environment variables and are never shown here.</li>
           <li>Accounts are created by the owner from the server. There is no sign-up.</li>

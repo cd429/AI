@@ -10,7 +10,7 @@ export const GET = route({}, async ({ ctx }) => ({ savedQueries: await q(`SELECT
 export const POST = route({ write: true }, async ({ req, ctx }) => {
   const b = await body(req, S);
   const plan = await makePlan(ctx, b.query, {});
-  if (plan.intent === "restricted") throw new AppError("policy_denied", "That query asks for something Meridian does not do.");
+  if (plan.intent === "restricted") throw new AppError("policy_denied", "That query asks for something Nexavryn does not do.");
   const id = newId("sq");
   await q(`INSERT INTO saved_queries (id, workspace_id, name, query) VALUES ($1,$2,$3,$4)`, [id, ctx.workspaceId, b.name, JSON.stringify({ q: b.query, filters: b.filters ?? {} })]);
   return { id };
