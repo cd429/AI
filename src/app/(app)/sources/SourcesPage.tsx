@@ -7,8 +7,29 @@ import { fmtTime, rel } from "@/components/format";
 import { ErrorNote, Spinner } from "@/components/ui";
 import { safeHref } from "@/components/Evidence";
 
+const ID_KINDS: Record<string, string> = { "nvd-cve": "CVE ID", "gleif-lei": "LEI", "ror-orgs": "ROR ID", openalex: "DOI", "fda-food-enforcement": "Recall no.", "fda-drug-enforcement": "Recall no.", "fda-device-enforcement": "Recall no.", "federal-register": "FR doc no." };
+const GROUPS: [string, string[]][] = [
+  ["Public records & registries", ["registry", "government", "court", "directory"]],
+  ["Hazards, health, security & advisories", ["hazard", "weather", "advisory", "health", "cyber", "space-weather", "imagery"]],
+  ["News archives", ["news"]],
+  ["Public social topic search", ["community"]],
+  ["Academic & reference", ["academic", "reference"]],
+  ["Commercial / restricted (not connected)", ["licensed"]],
+  ["Training fixtures", ["fixture"]],
+];
+function queryTypes(s: Src): string {
+  const c = s.manifest.capabilities;
+  if (!c) return "—";
+  const out: string[] = [];
+  if (c.keywordSearch === "native") out.push("keyword (live)"); else if (c.keywordSearch === "local-filter") out.push("keyword (stored)");
+  if (ID_KINDS[s.manifest.id]) out.push(`exact ${ID_KINDS[s.manifest.id]}`);
+  if (c.dateFilter !== "none") out.push(`date (${c.dateFilter === "native" ? "provider" : "stored"})`);
+  if (c.geographic !== "none") out.push(`geo: ${c.geographic}`);
+  return out.join(" · ") || "none";
+}
+
 type Src = {
-  manifest: { id: string; name: string; tier: string; category: string; access: string; reviewState: string; runnable: boolean; cannot?: string; docsUrl?: string; termsUrl?: string; rights: { excerpt: boolean; export: boolean; cache: boolean; modelProcessing?: boolean }; cadenceSec: number; description?: string; publisherType?: string; credentialNames: string[] };
+  manifest: { id: string; name: string; tier: string; category: string; access: string; reviewState: string; runnable: boolean; cannot?: string; docsUrl?: string; termsUrl?: string; rights: { excerpt: boolean; export: boolean; cache: boolean; modelProcessing?: boolean }; cadenceSec: number; description?: string; publisherType?: string; credentialNames: string[]; rateLimit?: string; hosts?: string[]; approvedUse?: string; capabilities?: { keywordSearch: string; dateFilter: string; geographic: string; history: string; language: string } };
   state: string; inMode: boolean;
   config: { enabled: boolean; approvedAt: string | null; simulatedOutage: boolean; lastAttemptAt: string | null; lastSuccessAt: string | null; lastStatus: string; lastError: string | null; itemCount: number; nextEligibleAt: string | null } | null;
   lastRun: { status: string; started_at: string; fetched: number; inserted: number; updated: number; quarantined: number; error_msg: string | null } | null;
@@ -30,7 +51,7 @@ export function SourcesPage() {
   return (
     <div className="page" style={{ maxWidth: 1260 }}>
       <div className="page-head">
-        <div><h1>Sources</h1><p>Every source and its real state. Nothing shows as “Current” until it has actually been fetched.</p></div>
+        <div><h1>Providers</h1><p>Every connector, what it can be asked, its access limits and its real state. Nothing shows as “Current” until it has actually been fetched. Restricted agency systems are listed only to say they are not connected.</p></div>
         <span className="spacer" />
         {live && (
           <button className="btn" onClick={async () => { try { await api("/api/sources/pause", { body: { paused: !caps?.collection.paused } }); await refreshCaps(); toast(caps?.collection.paused ? "Collection resumed." : "All external collection paused."); } catch (e) { toast((e as Error).message, "error"); } }}>
@@ -48,16 +69,19 @@ export function SourcesPage() {
       <div className="card" style={{ padding: 0, overflowX: "auto" }}>
         <table className="table">
           <caption className="sr-only">Sources and their state</caption>
-          <thead><tr><th scope="col">Source</th><th scope="col">State</th><th scope="col">Last success</th><th scope="col">Rights</th><th scope="col">Controls</th></tr></thead>
-          <tbody>
-            {rows.map((s) => {
+          <thead><tr><th scope="col">Provider</th><th scope="col">Connection</th><th scope="col">Query types</th><th scope="col">Access &amp; restrictions</th><th scope="col">Last successful retrieval</th><th scope="col">Controls</th></tr></thead>
+          {GROUPS.map(([gname, cats]) => { const list = rows.filter((x) => cats.includes(x.manifest.category)); if (!list.length) return null; return (
+          <tbody key={gname}>
+            <tr className="grp-row"><th colSpan={6} scope="colgroup">{gname} <span className="meta">· {list.length}</span></th></tr>
+            {list.map((s) => {
               const docs = safeHref(s.manifest.docsUrl ?? null);
               return (
                 <tr key={s.manifest.id}>
                   <td style={{ minWidth: 220 }}><strong>{s.manifest.name}</strong><div className="meta">{s.manifest.category} · {s.manifest.tier} · {s.manifest.access}</div>{docs && <a className="meta" href={docs} target="_blank" rel="noopener noreferrer">Documentation</a>}</td>
                   <td><span className={`badge ${cls(s.state)}`}>{s.state}</span>{(s.config?.lastError || s.manifest.cannot) && <div className="meta" style={{ maxWidth: 260 }}>{s.config?.lastError ?? s.manifest.cannot}</div>}{s.quarantined > 0 && <div className="meta">{s.quarantined} item(s) quarantined</div>}</td>
+                  <td className="meta" style={{ minWidth: 150 }}>{queryTypes(s)}</td>
+                  <td className="meta" style={{ maxWidth: 280 }}>{s.manifest.access}{s.manifest.credentialNames.length ? ` · needs ${s.manifest.credentialNames.join(", ")}` : ""}{s.manifest.rateLimit && s.manifest.rateLimit !== "n/a" ? <div>{s.manifest.rateLimit}</div> : null}<div>{s.manifest.rights.excerpt ? "excerpt" : "metadata only"} · {s.manifest.rights.export ? "export ok" : "no export"}</div></td>
                   <td className="meta">{s.config?.lastSuccessAt ? <span title={fmtTime(s.config.lastSuccessAt, tz)}>{rel(s.config.lastSuccessAt)}</span> : "never"}{s.lastRun && <div>last run {s.lastRun.status}: {s.lastRun.fetched} fetched, {s.lastRun.inserted} new</div>}</td>
-                  <td className="meta">{s.manifest.rights.excerpt ? "excerpt" : "metadata only"} · {s.manifest.rights.export ? "export ok" : "no export"}</td>
                   <td style={{ minWidth: 200 }}>
                     <div className="row">
                       {s.manifest.tier === "fixture" ? (
@@ -88,6 +112,7 @@ export function SourcesPage() {
               );
             })}
           </tbody>
+          ); })}
         </table>
       </div>
       {outside.length > 0 && <p className="meta" style={{ marginTop: 12 }}>{outside.length} source(s) belong to the other mode and are hidden here.</p>}

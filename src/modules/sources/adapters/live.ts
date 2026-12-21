@@ -2,6 +2,7 @@
 import { XMLParser } from "fast-xml-parser";
 import type { AdapterContext, SourceAdapter, SourceManifest, SourceRights } from "../types";
 import { DISCOVERY_ADAPTERS } from "./discovery";
+import { RECORD_ADAPTERS } from "./records";
 import { clip, collect, parseJson, safeUrl, stripHtml, toIso, validLonLat } from "./util";
 
 const USGOV_RIGHTS = (attribution: string): SourceRights => ({
@@ -690,7 +691,7 @@ export const gdelt: SourceAdapter = {
   },
 };
 
-export const LIVE_ADAPTERS: SourceAdapter[] = [usgs, nws, gdacs, eonet, kev, nhc, stateTravel, whoDon, swpc, emsc, gdelt, ...DISCOVERY_ADAPTERS];
+export const LIVE_ADAPTERS: SourceAdapter[] = [usgs, nws, gdacs, eonet, kev, nhc, stateTravel, whoDon, swpc, emsc, gdelt, ...DISCOVERY_ADAPTERS, ...RECORD_ADAPTERS];
 
 export function liveManifest(id: string): SourceManifest | undefined {
   return LIVE_ADAPTERS.find((a) => a.manifest.id === id)?.manifest;

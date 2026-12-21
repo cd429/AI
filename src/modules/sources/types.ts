@@ -24,7 +24,7 @@ export interface SourceManifest {
   name: string;
   family: string; // independent provider family (used for independence counts)
   tier: Tier;
-  category: "hazard" | "weather" | "advisory" | "health" | "cyber" | "news" | "community" | "reference" | "space-weather" | "imagery" | "licensed" | "fixture";
+  category: "hazard" | "weather" | "advisory" | "health" | "cyber" | "news" | "community" | "reference" | "space-weather" | "imagery" | "licensed" | "fixture" | "government" | "registry" | "directory" | "academic" | "court";
   description: string;
   docsUrl: string | null;
   termsUrl: string | null;

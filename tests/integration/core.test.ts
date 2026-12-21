@@ -28,7 +28,7 @@ describe("fixture scenario", () => {
     await seedDemo({});
     const r = await q1<{ n: number }>(`SELECT count(*)::int AS n FROM source_records WHERE workspace_id = 'ws_demo'`);
     const e = await q1<{ n: number }>(`SELECT count(*)::int AS n FROM events WHERE workspace_id = 'ws_demo'`);
-    expect(r?.n).toBe(13);
+    expect(r?.n).toBe(21); // 13 scenario records + 8 fictional training-registry records
     expect(e?.n).toBe(4);
   });
   it("counts syndicated copies once and lists 3 independent families for the closure", async () => {

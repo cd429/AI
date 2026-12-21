@@ -1,4 +1,6 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { IntelTerminal } from "@/components/terminal/IntelTerminal";
+export const metadata: Metadata = { title: "Terminal" };
 export default function Page() {
-  redirect("/query");
+  return <IntelTerminal />;
 }

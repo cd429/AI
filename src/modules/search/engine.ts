@@ -74,7 +74,7 @@ export async function eligibility(ctx: RequestContext, plan: SearchPlan): Promis
     const filtered = plan.sourceIds.length > 0 && !plan.sourceIds.includes(m.id);
     const typeMismatch =
       plan.sourceTypes.length > 0 &&
-      !plan.sourceTypes.some((t) => (t === "official" ? ["hazard", "weather", "advisory", "health", "cyber", "space-weather"].includes(m.category) || (m.tier === "fixture" && ["weather", "advisory"].includes(m.category)) : t === "publisher" ? m.category === "news" : t === "community" ? m.category === "community" : false));
+      !plan.sourceTypes.some((t) => (t === "official" ? ["hazard", "weather", "advisory", "health", "cyber", "space-weather", "government", "registry", "court"].includes(m.category) || (m.tier === "fixture" && ["weather", "advisory"].includes(m.category)) : t === "publisher" ? m.category === "news" : t === "community" ? m.category === "community" : t === "reference" ? ["reference", "academic", "directory", "registry"].includes(m.category) : false));
     const rec: SourceEligibility = {
       sourceId: m.id,
       name: m.name,

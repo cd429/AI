@@ -22,7 +22,7 @@ export type RunOutcome = {
 };
 
 /** Minimum seconds between requests to one provider, from its documented guidance. */
-const MIN_INTERVAL_SEC: Record<string, number> = { "gdelt-doc": 6, wikipedia: 1, mastodon: 1 };
+const MIN_INTERVAL_SEC: Record<string, number> = { "gdelt-doc": 6, wikipedia: 1, mastodon: 1, "nvd-cve": 6, "gleif-lei": 1 };
 
 export function adapterFor(id: string): SourceAdapter | undefined {
   return LIVE_ADAPTERS.find((a) => a.manifest.id === id);

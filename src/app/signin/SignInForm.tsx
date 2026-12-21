@@ -14,8 +14,8 @@ export function SignInForm() {
     setError(null);
     try {
       await api("/api/auth/login", { body: { username, password } });
-      const next = new URLSearchParams(location.search).get("next") ?? "/command";
-      location.href = next.startsWith("/") && !next.startsWith("//") ? next : "/command";
+      const next = new URLSearchParams(location.search).get("next") ?? "/terminal";
+      location.href = next.startsWith("/") && !next.startsWith("//") ? next : "/terminal";
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

@@ -42,6 +42,8 @@ export interface SafeFetchOptions {
   lastModified?: string | null;
   maxRedirects?: number;
   userAgent?: string;
+  /** Non-2xx statuses a provider documents as a normal answer (e.g. openFDA returns 404 for "no matches"). */
+  okStatuses?: readonly number[];
   /** test hook: resolve hostnames without real DNS */
   resolver?: (host: string) => Promise<string[]>;
   fetchImpl?: typeof fetch;
@@ -161,7 +163,7 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
         }
         throw new SafeFetchError(res.status === 429 ? "rate_limited" : "http_error", `Upstream returned ${res.status}`, { status: res.status, retryAfterSec });
       }
-      if (!res.ok) throw new SafeFetchError("http_error", `Upstream returned ${res.status}`, { status: res.status });
+      if (!res.ok && !opts.okStatuses?.includes(res.status)) throw new SafeFetchError("http_error", `Upstream returned ${res.status}`, { status: res.status });
       const ct = res.headers.get("content-type") ?? "";
       if (opts.allowedMime && !opts.allowedMime.test(ct)) throw new SafeFetchError("bad_mime", `Unexpected content type ${ct.slice(0, 60)}`);
       const declared = Number(res.headers.get("content-length") ?? "0");

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/refs -- menu/inspector action closures read layout refs only when a user invokes them (event time), never during render. */
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, Maximize2, Minus, Pin, PinOff, Plus, StickyNote, EyeOff, Columns2, List, LayoutGrid, Map as MapIcon } from "lucide-react";
 import { useApp } from "@/components/AppContext";
@@ -62,8 +63,11 @@ export function BoardView({ id }: { id: string }) {
   const visible = useMemo(() => nodes.filter((n) => !n.hidden), [nodes]);
   const byId = useMemo(() => new Map(visible.map((n) => [n.id, n])), [visible]);
   const edges = useMemo(() => (data?.edges ?? []).filter((e) => !e.hidden && byId.has(e.from_node) && byId.has(e.to_node)), [data, byId]);
+  const [hl, setHl] = useState<{ label: string; ids: Set<string> } | null>(null);
+  const [cmd, setCmd] = useState("");
+  const [cmdNote, setCmdNote] = useState<string | null>(null);
   const neighbours = useMemo(() => {
-    if (!sel) return null;
+    if (!sel) return hl?.ids ?? null;
     const s = new Set<string>();
     if (sel.type === "node") {
       s.add(sel.id);
@@ -81,7 +85,7 @@ export function BoardView({ id }: { id: string }) {
       }
     }
     return s;
-  }, [sel, edges]);
+  }, [sel, hl, edges]);
 
   const fit = useCallback(
     (only?: Node[]) => {
@@ -249,6 +253,46 @@ export function BoardView({ id }: { id: string }) {
     ];
   };
 
+  const params = useSearchParams();
+  const layoutParam = params.get("layout");
+  const appliedParam = useRef(false);
+  useEffect(() => {
+    if (appliedParam.current || !nodes.length || !layoutParam || !["radial", "source", "chronology"].includes(layoutParam)) return;
+    appliedParam.current = true;
+    if (layoutParam !== layout) applyLayout(layoutParam as BoardLayout);
+    // one-shot when the board first loads with ?layout=
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes.length, layoutParam]);
+
+  /** Board commands (deterministic, allowlisted). The assistant rearranges and filters the wall; it never edits sources. */
+  const runCommand = (raw: string) => {
+    const t = raw.trim().toLowerCase();
+    if (!t) return;
+    const say = (x: string) => setCmdNote(x);
+    if (/\b(by source|source famil|group by source)/.test(t)) { applyLayout("source"); return say("Arranged by source family."); }
+    if (/\b(chronolog|by time|timeline order|in order)/.test(t)) { applyLayout("chronology"); return say("Arranged chronologically."); }
+    if (/\b(around the question|radial|reset layout)/.test(t)) { applyLayout("radial"); return say("Arranged around the question."); }
+    if (/^(fit|fit all|show all|zoom out)/.test(t)) { setHl(null); fit(); return say("Fitted the whole board."); }
+    if (/\bpresent|full ?screen|wall mode/.test(t)) { setPresent(true); return say("Present mode. Press Escape to return."); }
+    if (/\blist\b/.test(t)) { setMode("list"); return say("Showing the board as a list."); }
+    if (/\b(wall|canvas|graph view)\b/.test(t)) { setMode("wall"); return say("Showing the wall."); }
+    if (/\b(clear|reset) (highlight|filter)|^show everything/.test(t)) { setHl(null); return say("Highlight cleared."); }
+    const pick = (label: string, f: (n: Node) => boolean) => {
+      const ids = new Set(visible.filter(f).map((n) => n.id));
+      if (!ids.size) { setHl(null); return say(`Nothing on this board is ${label}.`); }
+      setSel(null);
+      setHl({ label, ids });
+      fit(visible.filter((n) => ids.has(n.id)));
+      say(`Highlighted ${ids.size} card(s) ${label}. Say “clear highlight” to undo.`);
+    };
+    if (/unverified|unconfirmed|disputed|not (yet )?(verified|confirmed)/.test(t)) return pick("that are unverified, disputed or corrected", (n) => /unverified|disputed|corrected|superseded|retracted/.test(`${n.record?.evidence_state ?? ""} ${n.record?.record_status ?? ""} ${n.event?.state ?? ""}`));
+    if (/\bofficial\b/.test(t)) return pick("from official sources", (n) => n.record?.source_type === "official");
+    if (/\bevents?\b/.test(t) && /\b(show|only|highlight|focus)\b/.test(t)) return pick("that are events", (n) => n.kind === "event");
+    const f = t.match(/^(focus( on)?|find|highlight|show)\s+(.+)$/);
+    if (f) { const w = f[3]!.replace(/^(the|cards? about|about)\s+/, ""); return pick(`mentioning “${w}”`, (n) => n.label.toLowerCase().includes(w)); }
+    say("Board commands: arrange by source / chronologically / around the question · fit · present · list · wall · show unverified · show official · focus <word> · clear highlight.");
+  };
+
   useEffect(() => {
     document.documentElement.toggleAttribute("data-present", present);
     if (present) requestAnimationFrame(() => readableView());
@@ -261,7 +305,7 @@ export function BoardView({ id }: { id: string }) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.closest("input, textarea, select, [contenteditable=true]")) return;
-      if (e.key === "Escape") { if (present) setPresent(false); else setSel(null); }
+      if (e.key === "Escape") { if (present) setPresent(false); else if (sel) setSel(null); else setHl(null); }
       if (e.key === "f" && !e.metaKey && !e.ctrlKey) fit();
       if (e.key === "p" && !e.metaKey && !e.ctrlKey) setPresent((v) => !v);
       if ((e.key === "z" || e.key === "Z") && (e.metaKey || e.ctrlKey)) {
@@ -317,6 +361,11 @@ export function BoardView({ id }: { id: string }) {
           <button className="btn sm" onClick={undo} disabled={!canUndo} title="Undo layout change (Ctrl+Z)">Undo</button>
           <button className="btn sm" onClick={() => setPresent(true)} title="Present on a wall display (P)">Present</button>
         </div>
+        <form className="board-cmd" onSubmit={(e) => { e.preventDefault(); runCommand(cmd); setCmd(""); }}>
+          <label htmlFor="board-cmd" className="sr-only">Tell the board what to do</label>
+          <input id="board-cmd" className="input" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder="Tell the board: arrange by source · show unverified · focus seawall · present" maxLength={200} autoComplete="off" />
+          {cmdNote && <span className="meta" role="status">{cmdNote}</span>}
+        </form>
       </header>
       <div className="board-body">
         {mode === "wall" ? (

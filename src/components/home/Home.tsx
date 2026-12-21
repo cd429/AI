@@ -127,7 +127,7 @@ export function Home() {
         <span className="spacer" />
         <button className="btn ghost sm" onClick={() => { const off = !reduced; setReduced(off); try { if (off) { localStorage.setItem("meridian.motion", "off"); document.documentElement.dataset.motion = "off"; } else { localStorage.removeItem("meridian.motion"); delete document.documentElement.dataset.motion; } } catch {} }} aria-pressed={reduced}>{reduced ? "Motion off" : "Pause motion"}</button>
         <Link className="btn ghost" href="/help">Help</Link>
-        <Link className="btn primary" href="/command">Launch workspace</Link>
+        <Link className="btn primary" href="/terminal">Launch workspace</Link>
       </header>
 
       <section className="hero" aria-labelledby="hero-title">
@@ -137,7 +137,7 @@ export function Home() {
           <h1 id="hero-title">Ask. Map. Verify.</h1>
           <p className="lead">Nexavryn is a research workspace for public events. It shows what each source says, which reports are independent, what was corrected, and what is still unknown, with a citation behind every line.</p>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link className="btn primary lg" href="/command">Launch workspace</Link>
+            <Link className="btn primary lg" href="/terminal">Launch workspace</Link>
             <a className="btn lg" href="#story">Explore the demonstration</a>
           </div>
         </div>
@@ -193,7 +193,7 @@ function Cta() {
     <section className="card stack" style={{ maxWidth: 720, margin: "24px auto", textAlign: "center", alignItems: "center" }}>
       <h2 style={{ margin: 0 }}>Try it on the training scenario</h2>
       <p className="muted" style={{ margin: 0 }}>Everything above runs in the workspace with the same fictional records. Public research mode connects to real public sources after you approve each one.</p>
-      <div className="row"><Link className="btn primary lg" href="/command">Launch workspace</Link><Link className="btn lg" href="/start">Getting started</Link></div>
+      <div className="row"><Link className="btn primary lg" href="/terminal">Launch workspace</Link><Link className="btn lg" href="/start">Getting started</Link></div>
     </section>
   );
 }
