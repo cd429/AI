@@ -16,7 +16,7 @@ Governing spec: "NEXAVRYN — Master Full-Stack Intelligence Operating System Re
 |---|---|---|---|
 | 1 | MERIDIAN branding | Fixed earlier | Shell, sign-in and metadata say NEXAVRYN |
 | 2 | Collection off (`EXTERNAL_COLLECTION_ENABLED=false`) | Fixed in prod env 21 Dec, owner-approved | Vercel env listing |
-| 3 | No source had ever fetched | **Confirmed in prod on 21 Dec: 0 connector runs**. Cause: collection only started on an owner visit or the daily cron, and neither had run since the env change | `ddcd9c0`: "Run all sources now" (`POST /api/sources/refresh`), signed-in visits pull all sources every 30 min, and the cron now pulls all sources. Deployed to prod 21 Dec. **First production pull still waits on the owner's sign-in.** |
+| 3 | No source had ever fetched | **Confirmed in prod on 21 Dec: 0 connector runs**. Cause: collection only started on an owner visit or the daily cron, and neither had run since the env change | `ddcd9c0`: "Run all sources now" (`POST /api/sources/refresh`), signed-in visits pull all sources every 30 min, and the cron now pulls all sources. Deployed to prod 21 Dec. **Verified in production:** pulls ran at 20:03 UTC on 21 Dec (owner session) and 06:15 UTC on 22 Dec (cron, 19 of 22 succeeded). 2,919 live records and 2,467 events are stored. GDELT fails from Vercel (HTTP 429 / fetch failed) and EONET timed out once and then succeeded. |
 | 4 | Worker "Not seen yet" | No always-on worker on Vercel (by design) | Durable jobs table + daily Vercel Cron + on-visit pass with advisory lock; run results persisted in `connector_runs` |
 | 5 | Answers were templates | Still deterministic; labeled as such | A hosted model needs the owner's key and opt-in (see owner checklist) |
 | 6 | "earthquake last 24 hours" planned zero sources | Cause was #2/#3 | Live search now pulls never-fetched sources in the request (`createRun` refresh-now path) |
@@ -46,10 +46,10 @@ Governing spec: "NEXAVRYN — Master Full-Stack Intelligence Operating System Re
 | Check | Status |
 |---|---|
 | 1 Auth, isolation, tests | Pass locally (36 integration tests) |
-| 2 USGS query | Blocked until the first production pull (owner sign-in) |
-| 3 NWS query | Same |
-| 4 EONET/GDACS | Same |
-| 5 GDELT news | Same |
+| 2 USGS query | Data layer verified (52 stored records, cron 22 Dec). UI query screenshot pending |
+| 3 NWS query | Data layer verified (1,325 alerts) |
+| 4 EONET/GDACS | Data layer verified (101 / 299) |
+| 5 GDELT news | **Failing from Vercel**: 429 and network errors. Recorded as a provider failure, never substituted with fixtures |
 | 6 RDAP example.com | Adapter + tests done; deployed verification pending |
 | 7 SEC / USAspending | USAspending done, deployed verification pending. SEC EDGAR blocked: needs `SOURCE_HTTP_CONTACT` (owner's contact for SEC's User-Agent rule) |
 | 8 NO ELIGIBLE SOURCES | Implemented |
@@ -58,7 +58,7 @@ Governing spec: "NEXAVRYN — Master Full-Stack Intelligence Operating System Re
 
 ## Owner checklist (only genuine blockers)
 
-1. Sign in to nexavryn.app once so the first production pull runs, then the deployed checks above can be completed.
+1. None required for collection: it now runs on its own (cron + signed-in visits).
 2. Optional: set `SOURCE_HTTP_CONTACT` in Vercel to your own contact address to enable SEC EDGAR (SEC requires it in the User-Agent).
 3. Optional: hosted model (Anthropic key and daily limit in Vercel) if you want a conversational assistant beyond the deterministic mode.
 4. Optional: VirusTotal key, NASA FIRMS MAP_KEY, ReliefWeb appname. Each is free but needs your own account.
