@@ -479,7 +479,7 @@ export function BoardView({ id }: { id: string }) {
               </ul>
               <div className="row" style={{ flexWrap: "wrap" }}>
                 <Link className="btn sm" href="/search">New search</Link>
-                <Link className="btn sm" href="/command"><MapIcon size={14} aria-hidden /> Map</Link>
+                <Link className="btn sm" href="/dashboard"><MapIcon size={14} aria-hidden /> Map</Link>
                 <Link className="btn sm" href="/reports">Draft a report</Link>
               </div>
               <p className="meta" style={{ margin: 0 }}>Keys: F fit · +/− zoom · Ctrl+Z undo · Shift+F10 card menu · Esc clear.</p>

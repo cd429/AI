@@ -19,14 +19,14 @@ export function EventPage({ id }: { id: string }) {
   const [filter, setFilter] = useState<"all" | "official" | "dup">("all");
   useEffect(() => setSelection(id), [id, setSelection]);
   if (loading && !d) return <div className="page"><Spinner label="Loading event" /></div>;
-  if (error) return <div className="page"><ErrorNote error={error} onRetry={reload} /><p><Link href="/command">Back to Command</Link></p></div>;
+  if (error) return <div className="page"><ErrorNote error={error} onRetry={reload} /><p><Link href="/dashboard">Back to Dashboard</Link></p></div>;
   if (!d) return null;
   const e = d.event;
   const ev = d.evidence.filter((r) => filter === "all" || (filter === "official" ? r.source_type === "official" : !!r.syndication_group));
   const pubs = d.evidence.map((r) => r.published_at).filter(Boolean).sort();
   return (
     <div className="page">
-      <nav aria-label="Breadcrumb" className="meta" style={{ marginBottom: 8 }}><Link href="/command">Command</Link> / Event</nav>
+      <nav aria-label="Breadcrumb" className="meta" style={{ marginBottom: 8 }}><Link href="/dashboard">Dashboard</Link> / Event</nav>
       <div className="page-head">
         <div style={{ flex: 1, minWidth: 280 }}>
           <div className="row"><StateBadge state={e.state} /><span className="meta">{e.event_type.replace(/-/g, " ")} · version {e.version} · updated {fmtTime(e.updated_at, tz)}</span>{e.synthetic && <span className="badge training">Training • Fictional</span>}</div>

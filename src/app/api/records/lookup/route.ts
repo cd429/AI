@@ -13,7 +13,9 @@ const Q = z.object({ ref: z.string().trim().min(2).max(200) });
  * Returns candidates; it never asserts identity and never reaches outside stored records.
  */
 export const GET = route({}, async ({ req, ctx }) => {
-  const { ref } = searchParams(req, Q);
+  const { ref: rawRef } = searchParams(req, Q);
+  // Domains are matched on the bare host name (scheme and path dropped).
+  const ref = providerForIdentifier(rawRef)?.sourceId === "rdap-domain" ? rawRef.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "") : rawRef;
   requirePerm(ctx, "lookup");
   await requirePurpose(ctx, "an identifier lookup");
   const showProtected = seesProtected(ctx);
@@ -49,6 +51,6 @@ export const GET = route({}, async ({ req, ctx }) => {
       ? "Stored records in this training workspace, including the fictional registry. No external lookup."
       : live
         ? `Stored records, then a live exact-identifier query to ${live.provider} (${live.kind}): ${live.status}.`
-        : "Stored records in this workspace. Exact identifiers (CVE, LEI, ROR, DOI, FDA recall no., Federal Register doc no.) are also resolved live at the issuing registry.",
+        : "Stored records in this workspace. Exact identifiers (CVE, LEI, ROR, DOI, FDA recall no., Federal Register doc no., domain name) are also resolved live at the issuing registry.",
   };
 });

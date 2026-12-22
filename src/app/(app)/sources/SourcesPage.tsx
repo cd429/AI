@@ -39,6 +39,14 @@ type Src = {
 const INTEGRATION: Record<string, string> = { "government-open-data": "Government open-data API", "official-rest": "Official REST API", "commercial-licensed": "Commercially licensed", "agency-rms": "Agency RMS", "external-portal": "External investigative portal", "agency-dataset": "Agency-owned dataset", community: "Public social platform", publisher: "Publisher feed", fixture: "Training fixture (fictional)" };
 const cls = (s: string) => (/^Current/.test(s) ? "ok" : /Error|Degraded/.test(s) ? "error" : /Stale|Rate|Cached|Awaiting|Recent/.test(s) ? "warn" : "");
 
+const RESOURCES: { name: string; href: string; note: string }[] = [
+  { name: "ICANN Registration Data Lookup", href: "https://lookup.icann.org/", note: "Official manual domain lookup. NEXAVRYN's own domain tool uses registry RDAP and keeps no registrant contacts." },
+  { name: "VirusTotal", href: "https://www.virustotal.com/", note: "Manual reputation check. Not connected: no key, no uploads, no scans from NEXAVRYN." },
+  { name: "FL511 (Florida traveler information)", href: "https://fl511.com/", note: "Official road conditions. Link only; cameras are never scraped or aggregated." },
+  { name: "Claim Your Cash Florida", href: "https://claimyourcashfl.gov/", note: "Florida's official unclaimed-property search (formerly Florida Treasure Hunt). Self-service; nothing is sent from NEXAVRYN." },
+  { name: "MissingMoney (NAUPA)", href: "https://missingmoney.com/", note: "Free multistate unclaimed-property search. Self-service; nothing is sent from NEXAVRYN." },
+];
+
 export function SourcesPage() {
   const { caps, tz, toast, refreshCaps } = useApp();
   const { data, error, loading, reload } = useApi<Src[]>("/api/sources");
@@ -167,6 +175,13 @@ export function SourcesPage() {
         </table>
       </div>
       {outside.length > 0 && <p className="meta" style={{ marginTop: 12 }}>{outside.length} source(s) belong to the other mode and are hidden here.</p>}
+      <div className="card" style={{ marginTop: 16 }}>
+        <h2 style={{ margin: "0 0 4px", fontSize: 15 }}>Official resources (link-only)</h2>
+        <p className="meta" style={{ margin: "0 0 8px" }}>These open the provider&apos;s own site in a new tab with nothing pre-filled. They are not connected sources and are never searched automatically.</p>
+        <ul className="ds-resources">
+          {RESOURCES.map((r) => <li key={r.href}><a href={r.href} target="_blank" rel="noopener noreferrer">{r.name}</a> <span className="meta">· {r.note}</span></li>)}
+        </ul>
+      </div>
     </div>
   );
 }

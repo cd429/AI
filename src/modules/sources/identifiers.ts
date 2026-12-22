@@ -6,6 +6,7 @@ export const ID_PATTERNS = {
   doi: /^(https:\/\/doi\.org\/)?10\.\d{4,9}\/\S+$/i,
   fdaRecall: /^[FDZ]-\d{3,5}-\d{4}$/i,
   frDoc: /^(19|20)\d{2}-\d{4,6}$/,
+  domain: /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i,
 } as const;
 
 /** Which live connector can resolve an identifier exactly, if any. */
@@ -20,6 +21,8 @@ export function providerForIdentifier(ref: string): { sourceId: string; kind: st
     return { sourceId: p === "F" ? "fda-food-enforcement" : p === "D" ? "fda-drug-enforcement" : "fda-device-enforcement", kind: "FDA recall number" };
   }
   if (ID_PATTERNS.frDoc.test(r)) return { sourceId: "federal-register", kind: "Federal Register document number" };
+  const host = r.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (ID_PATTERNS.domain.test(host) && !ID_PATTERNS.doi.test(r)) return { sourceId: "rdap-domain", kind: "Domain name" };
   return null;
 }
 

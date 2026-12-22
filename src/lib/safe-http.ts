@@ -44,6 +44,8 @@ export interface SafeFetchOptions {
   userAgent?: string;
   /** Non-2xx statuses a provider documents as a normal answer (e.g. openFDA returns 404 for "no matches"). */
   okStatuses?: readonly number[];
+  /** POST with a JSON body, only for providers whose documented read API is POST (e.g. USAspending search). Redirects are not followed for POST. */
+  jsonBody?: string;
   /** test hook: resolve hostnames without real DNS */
   resolver?: (host: string) => Promise<string[]>;
   fetchImpl?: typeof fetch;
@@ -132,11 +134,12 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
         Accept: opts.accept ?? "application/json, application/geo+json, application/xml;q=0.9, */*;q=0.1",
         "Accept-Encoding": "gzip, deflate",
       };
+      if (opts.jsonBody !== undefined) headers["Content-Type"] = "application/json";
       if (hop === 0 && opts.etag) headers["If-None-Match"] = opts.etag;
       if (hop === 0 && opts.lastModified) headers["If-Modified-Since"] = opts.lastModified;
       let res: Response;
       try {
-        res = await doFetch(url, { headers, redirect: "manual", signal: ctrl.signal });
+        res = await doFetch(url, opts.jsonBody !== undefined ? { method: "POST", body: opts.jsonBody, headers, redirect: "manual", signal: ctrl.signal } : { headers, redirect: "manual", signal: ctrl.signal });
       } catch (e) {
         if (ctrl.signal.aborted) throw new SafeFetchError("timeout", `Timed out after ${timeoutMs} ms`);
         throw new SafeFetchError("network_error", (e as Error).message.slice(0, 160));
@@ -144,6 +147,7 @@ export async function safeFetch(rawUrl: string, opts: SafeFetchOptions): Promise
       if (res.status >= 300 && res.status < 400 && res.status !== 304) {
         const loc = res.headers.get("location");
         if (!loc) throw new SafeFetchError("redirect_denied", "Redirect without location");
+        if (opts.jsonBody !== undefined) throw new SafeFetchError("redirect_denied", "Redirects are not followed for POST requests");
         const next = new URL(loc, url);
         if (!hostAllowed(next.hostname, opts.allowedHosts) || next.protocol !== "https:") {
           throw new SafeFetchError("redirect_denied", `Redirect to ${next.protocol}//${next.hostname} denied`);

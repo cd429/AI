@@ -372,7 +372,7 @@ export function QueryWorkstation({ initialType = "event", lockType = false }: { 
             <div className="rs-actions">
               {safeHref(current.canonical_url) && <a className="btn sm" href={safeHref(current.canonical_url)!} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} aria-hidden /> Open source</a>}
               <button className="btn sm" onClick={() => { setPicked(new Set([current.id])); setPinMenu(true); }}><Pin size={14} aria-hidden /> Pin</button>
-              {current.events?.[0] && <button className="btn sm" onClick={() => { setSelection(current.events![0]!.eventId); router.push("/command"); }}>Map event</button>}
+              {current.events?.[0] && <button className="btn sm" onClick={() => { setSelection(current.events![0]!.eventId); router.push("/dashboard"); }}>Map event</button>}
               {current.events?.[0] && <Link className="btn sm" href={`/timeline?focus=${encodeURIComponent(current.events[0].eventId)}`}>Timeline</Link>}
               <Link className="btn sm" href={`/records/${encodeURIComponent(current.id)}`}>Full record</Link>
             </div>

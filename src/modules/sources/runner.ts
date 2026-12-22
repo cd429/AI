@@ -82,7 +82,12 @@ export async function runSource(sourceId: string, opts: RunOptions): Promise<Run
     }
   }
   const ctx = ctxFor(opts.query);
-  const req = adapter.request(ctx);
+  let req: ReturnType<SourceAdapter["request"]>;
+  try {
+    req = adapter.request(ctx);
+  } catch (e) {
+    return { ...blank, status: "denied", errorCode: "unsupported_query", message: (e as Error).message.slice(0, 200) };
+  }
   if (!opts.dryRun) {
     await q(`INSERT INTO connector_runs (id, workspace_id, source_id, trigger, status) VALUES ($1,$2,$3,$4,'running')`, [runId, LIVE_WS, sourceId, opts.trigger]);
     await q(`UPDATE source_configs SET last_attempt_at = now(), updated_at = now() WHERE workspace_id = $1 AND source_id = $2`, [LIVE_WS, sourceId]);

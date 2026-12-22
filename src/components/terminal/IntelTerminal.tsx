@@ -297,7 +297,7 @@ export function IntelTerminal() {
                 <span className="mono faint">{ts(t.at, tz)}</span>
               </div>
               {t.note && <p className="it-note">{t.code === "WORKING" && <span className="blink" aria-hidden>▍</span>}{t.note}</p>}
-              {t.sheet && <SheetView s={t.sheet} tz={tz} picked={picked} setPicked={setPicked} focus={focus} setFocus={setFocus} onOpenEvent={(id) => { setSelection(id); router.push("/command"); }} />}
+              {t.sheet && <SheetView s={t.sheet} tz={tz} picked={picked} setPicked={setPicked} focus={focus} setFocus={setFocus} onOpenEvent={(id) => { setSelection(id); router.push("/dashboard"); }} />}
             </div>
           </section>
         ))}

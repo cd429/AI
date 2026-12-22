@@ -40,7 +40,7 @@ export function ExplorePage() {
       {Boolean(s.error) && <ErrorNote error={s.error} onRetry={s.reload} />}
       {s.data && (
         <>
-          <p className="muted">{s.data.total} events · {s.data.located} with a map location · {s.data.total - s.data.located} without. <Link href="/command">Open the map</Link></p>
+          <p className="muted">{s.data.total} events · {s.data.located} with a map location · {s.data.total - s.data.located} without. <Link href="/dashboard">Open the map</Link></p>
           <div className="grid3">
             <Bars title="By category" rows={s.data.byType} unit="Events" describe="Event type assigned when records were grouped." />
             <Bars title="By evidence state" rows={s.data.byState} unit="Events" describe="Corroborated needs two independent source families." />

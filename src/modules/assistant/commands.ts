@@ -82,7 +82,7 @@ export function interpret(input: string, ctx: TerminalContext): TerminalAction {
   if (ref) return { kind: "lookup", ref: ref[2]! };
   if (looksLikeKey(raw)) return { kind: "lookup", ref: raw };
   // Structured name search: only resolves inside the fictional training registry (the server enforces that).
-  const lk = raw.match(/^(lookup|look up|lei|cve|doi|ror|recall|fr doc)[:\s]+(\S{4,120})$/i);
+  const lk = raw.match(/^(lookup|look up|lei|cve|doi|ror|recall|fr doc|domain|rdap|whois)[:\s]+(\S{4,120})$/i);
   if (lk && providerForIdentifier(/^cve$/i.test(lk[1]!) && !/^cve-/i.test(lk[2]!) ? `CVE-${lk[2]}` : lk[2]!)) return { kind: "lookup", ref: /^cve$/i.test(lk[1]!) && !/^cve-/i.test(lk[2]!) ? `CVE-${lk[2]}` : lk[2]! };
   const nm = raw.match(/^(name|registry|subject)[:\s]+(.{3,80})$/i);
   if (nm) return { kind: "lookup", ref: nm[2]!.trim() };

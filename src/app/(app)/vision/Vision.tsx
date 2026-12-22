@@ -207,7 +207,7 @@ export function Vision() {
               {(s.run || anchor) && (
                 <div className="row">
                   <button className="btn" onClick={async () => { try { const r = await api<{ id: string }>("/api/reports", { body: s.run ? { kind: "digest", runId: s.run.id } : { kind: "custom", eventIds: [anchor!.event.id] } }); router.push(`/reports?open=${r.id}`); } catch (e) { toast((e as Error).message, "error"); } }}>Create draft briefing</button>
-                  <Link className="btn ghost" href="/command">Back to map</Link>
+                  <Link className="btn ghost" href="/dashboard">Back to map</Link>
                 </div>
               )}
             </section>

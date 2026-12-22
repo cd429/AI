@@ -28,7 +28,7 @@ export function RecordPage({ id }: { id: string }) {
   const href = safeHref(r.canonical_url);
   return (
     <div className="page" style={{ maxWidth: 900 }}>
-      <nav aria-label="Breadcrumb" className="meta" style={{ marginBottom: 8 }}><Link href="/command">Command</Link> / Source record</nav>
+      <nav aria-label="Breadcrumb" className="meta" style={{ marginBottom: 8 }}><Link href="/dashboard">Dashboard</Link> / Source record</nav>
       <div className="row"><TypeBadge type={r.source_type} />{r.record_status !== "current" && <span className={`badge ${r.record_status === "retracted" ? "retracted" : "warn"}`}>{r.record_status}</span>}<StateBadge state={r.evidence_state} />{r.synthetic && <span className="badge training">Training • Fictional</span>}{Boolean(r.protected) && <span className="badge warn">Protected</span>}</div>
       <h1 style={{ marginTop: 10 }}>{r.title}</h1>
       <p className="muted">{r.publisher}{d.source ? ` · via ${d.source.name}` : ""}</p>

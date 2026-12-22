@@ -17,7 +17,7 @@ const NAV = [
   { href: "/board", label: "Board", icon: Network, key: "b" },
   { href: "/vision", label: "Vision", icon: Sparkles, key: "v" },
   { href: "/reports", label: "Reports", icon: FileText, key: "r" },
-  { href: "/command", label: "Map", icon: MapIcon, key: "m" },
+  { href: "/dashboard", label: "Dashboard", icon: MapIcon, key: "m" },
 ];
 const TOOLS = [
   { href: "/search", label: "Discover", icon: Search, key: "d" },
