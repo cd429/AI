@@ -40,9 +40,15 @@ async function roleIn(userId: string, workspaceId: string, fallback: Role): Prom
  * Resolve the caller's workspace from server-side state only (cookie mode + session), never from a
  * client-supplied workspace id. Public-research requires an authenticated owner session.
  */
+/** Whether the fictional training workspace can be used at all on this deployment. */
+export function trainingAvailable(): boolean {
+  const v = env().TRAINING_MODE_ENABLED;
+  return v === undefined ? env().APP_MODE !== "public-research" : v === "true" || v === "1";
+}
+
 export async function getContext(opts: { requireAuth?: boolean } = {}): Promise<RequestContext> {
   const jar = await cookies();
-  const requested = jar.get(MODE_COOKIE)?.value === "public-research" ? "public-research" : env().APP_MODE === "public-research" && !jar.get(MODE_COOKIE) ? "public-research" : "demo";
+  const requested = !trainingAvailable() ? "public-research" : jar.get(MODE_COOKIE)?.value === "public-research" ? "public-research" : env().APP_MODE === "public-research" && !jar.get(MODE_COOKIE) ? "public-research" : "demo";
   const session = await readSession(jar.get(SESSION_COOKIE)?.value);
   const h = await headers();
   const purpose = headerText(h.get("x-nexavryn-purpose"), 300);

@@ -16,7 +16,6 @@ const TERMS: [string, string][] = [
   ["Approximate / region-only", "The source gives an area, not a point. Nexavryn shades the area instead of placing a false pin."],
   ["Cached / stale", "Stored from an earlier fetch. The time it was retrieved is always shown."],
   ["Not searched", "A source that was outside the search. No result there proves nothing."],
-  ["Training", "The fictional Harbor County scenario. Every record is made up and labeled."],
 ];
 
 export default function HelpPage() {

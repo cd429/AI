@@ -129,7 +129,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Logo />
           <span className="brand-word hide-sm">NEXAVRYN</span>
         </Link>
-        <label className="mode-chip">
+        {caps?.trainingAvailable !== false && <label className="mode-chip">
           <span className="sr-only">Workspace mode</span>
           <select
             className="select"
@@ -148,7 +148,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <option value="demo">Training (fictional)</option>
             <option value="public-research">Public research</option>
           </select>
-        </label>
+        </label>}
         <form
           className="global-search"
           role="search"

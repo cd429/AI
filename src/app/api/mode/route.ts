@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { route, body, checkWrite } from "@/lib/api";
 import { readSession, SESSION_COOKIE } from "@/lib/auth";
-import { MODE_COOKIE } from "@/lib/context";
+import { MODE_COOKIE, trainingAvailable } from "@/lib/context";
 import { AppError } from "@/lib/errors";
 import { audit } from "@/lib/audit";
 import { cancelJobs } from "@/modules/jobs/queue";
@@ -16,6 +16,7 @@ export const POST = route({ public: true }, async ({ req }) => {
     if (!s || req.headers.get("x-meridian-csrf") !== s.csrf_token) throw e;
   });
   const { mode } = await body(req, M);
+  if (mode === "demo" && !trainingAvailable()) throw new AppError("forbidden", "The fictional training workspace is turned off on this deployment. Only real sources are used.");
   const s = await readSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (mode === "public-research" && (!s || s.role !== "owner")) throw new AppError("unauthorized", "Sign in as the owner to use public research mode.");
   await cancelJobs(mode === "demo" ? LIVE_WS : DEMO_WS, "search-fetch");

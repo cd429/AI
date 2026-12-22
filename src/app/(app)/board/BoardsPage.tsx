@@ -52,7 +52,7 @@ export function BoardsPage() {
         )}
         <div className="row" style={{ flexWrap: "wrap" }}>
           <Link className="btn sm" href="/search">New search</Link>
-          {!caps?.synthetic && <button className="btn sm ghost" onClick={async () => { await setMode("demo"); toast("Switched to the fictional training exercise."); }}>Try the fictional exercise</button>}
+          {!caps?.synthetic && caps?.trainingAvailable && <button className="btn sm ghost" onClick={async () => { await setMode("demo"); toast("Switched to the fictional training exercise."); }}>Try the fictional exercise</button>}
         </div>
       </section>
       <div style={{ height: 16 }} />

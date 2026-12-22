@@ -1,6 +1,7 @@
 import { q, q1 } from "@/lib/db";
 import { env } from "@/lib/env";
 import type { RequestContext } from "@/lib/context";
+import { trainingAvailable } from "@/lib/context";
 import { HOSTED_MODEL, hostedModelConfig } from "@/modules/assistant/hosted-model";
 import { localModelStatus } from "@/modules/assistant/local-model";
 import { LIVE_WS } from "@/modules/workspace/constants";
@@ -9,6 +10,7 @@ import { SCENARIO } from "../../../db/fixtures/harbor-county";
 export interface Capabilities {
   mode: RequestContext["mode"];
   synthetic: boolean;
+  trainingAvailable: boolean;
   authenticated: boolean;
   scenario: { name: string; now: string; timezone: string; center: [number, number]; bbox: [number, number, number, number] } | null;
   db: "up" | "down";
@@ -46,6 +48,7 @@ export async function capabilities(ctx: RequestContext): Promise<Capabilities> {
   return {
     mode: ctx.mode,
     synthetic: ctx.synthetic,
+    trainingAvailable: trainingAvailable(),
     authenticated: ctx.authenticated,
     scenario: ctx.mode === "demo" ? { name: SCENARIO.name, now: SCENARIO.now, timezone: SCENARIO.timezone, center: SCENARIO.center, bbox: SCENARIO.bbox } : null,
     db,

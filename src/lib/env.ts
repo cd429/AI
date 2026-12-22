@@ -14,6 +14,8 @@ const schema = z.object({
   DATA_DIR: z.string().default("./data"),
   WORKER_ENABLED: bool,
   EXTERNAL_COLLECTION_ENABLED: bool,
+  /** Fictional training workspace. Default: off when APP_MODE=public-research (owner asked for real sources only, 22 Dec). */
+  TRAINING_MODE_ENABLED: z.enum(["true", "false", "1", "0"]).optional(),
   SOURCE_HTTP_CONTACT: z.string().max(200).optional(),
   RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
   STORAGE_QUOTA_MB: z.coerce.number().int().min(16).default(512),

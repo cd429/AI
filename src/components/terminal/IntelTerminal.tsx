@@ -38,9 +38,8 @@ interface Turn { n: number; at: string; input: string; action: TerminalAction; i
 const SS = "nexavryn.terminal.v1";
 const HELP_LINES = [
   ["Ask or search", "coastal flood warnings last 48 hours · news about the transit strike · social posts about wildfire"],
-  ["Exact identifier (live registries)", "CVE-2024-3094 · LEI 969500WVQ16LAMI5J506 · DOI 10.1088/0034-4885/67/8/r03 · ROR 03vek6s52 · F-1671-2024 (FDA recall) · 2026-09974 (Federal Register)"],
-  ["Public records", "salmonella recalls · Federal Register notices about drones · companies named Acme · research on wildfire smoke"],
-  ["Training mode", "SIM-0042 · NAME J. Ardent · fictional registry only; live mode never builds profiles of private people"],
+  ["Exact identifier (live registries)", "CVE-2024-3094 · LEI 969500WVQ16LAMI5J506 · DOI 10.1088/0034-4885/67/8/r03 · ROR 03vek6s52 · F-1671-2024 (FDA recall) · 2026-09974 (Federal Register) · example.com (domain registration)"],
+  ["Public records", "salmonella recalls · Federal Register notices about drones · federal contracts for port security · research on wildfire smoke"],
   ["Follow-ups", "Show me the original sources · Compare these records · Show the event timeline · Show it on the map"],
   ["Analysis", "Summarize the available evidence · Show me what remains unverified"],
   ["Workspace", "Open the investigation board · Arrange the board by source · Generate a briefing"],
@@ -114,7 +113,7 @@ export function IntelTerminal() {
 
   const runSearch = async (n: number, text: string, mode: string) => {
     const p = await api<{ plan: Plan; sources: Eligibility[] }>("/api/search/plan", { body: { text, mode } });
-    if (p.plan.intent === "restricted") return patch(n, { code: "NOT PERFORMED", note: "NEXAVRYN does not look up, locate, profile or follow a real person. Ask about a public event, topic, place or institution instead. Fictional name searches work in the training workspace." });
+    if (p.plan.intent === "restricted") return patch(n, { code: "NOT PERFORMED", note: "NEXAVRYN does not look up, locate, profile or follow a real person. Ask about a public event, topic, place or institution instead." });
     if (p.plan.clarification) return patch(n, { code: "NEEDS SCOPE", note: p.plan.clarification });
     const eligible = p.sources.filter((s) => s.eligible);
     if (!eligible.length) return patch(n, { code: "NO ELIGIBLE SOURCES", note: "No connected source can answer this, so nothing was searched. This is not a no-match.", sheet: { t: "link", href: "/sources", label: "Review sources", detail: `${p.sources.length} sources considered, none eligible.` } });
@@ -264,7 +263,7 @@ export function IntelTerminal() {
   const chips = ctxRecords.length
     ? ["Show me the original sources", picked.size === 2 ? "Compare these records" : "Compare these records", "Show the event timeline", "Show it on the map", "Show me what remains unverified", "Summarize the available evidence", "Open the investigation board", "Generate a briefing"]
     : live
-      ? ["Strong earthquakes this week", "Salmonella recalls", "Federal Register notices about drones", "CVE-2024-3094", "Research on wildfire smoke", "Social posts about wildfire"]
+      ? ["Strong earthquakes this week", "NWS flood warnings in Florida", "Salmonella recalls", "CVE-2024-3094", "example.com", "Federal contracts for port security", "Social posts about wildfire"]
       : ["What changed in Harbor County in the last 24 hours?", "SIM-0042", "NAME J. Ardent", "Seawall Road flooding", "Social posts about Seawall Road"];
 
   return (

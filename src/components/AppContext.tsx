@@ -5,6 +5,7 @@ import { api } from "./api";
 export interface Caps {
   mode: "demo" | "public-research";
   synthetic: boolean;
+  trainingAvailable?: boolean;
   authenticated: boolean;
   scenario: { name: string; now: string; timezone: string; center: [number, number]; bbox: [number, number, number, number] } | null;
   db: "up" | "down";

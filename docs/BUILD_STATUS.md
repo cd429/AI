@@ -66,3 +66,14 @@ Governing spec: "NEXAVRYN — Master Full-Stack Intelligence Operating System Re
 ## Rollback
 
 Every production deploy is a Vercel deployment of a pinned `meridian` commit. Roll back by promoting the previous deployment. Migrations are additive.
+
+## 22 Dec: real sources only
+
+The owner asked: "quit using fictional data bring real sources in". New `TRAINING_MODE_ENABLED` flag. When it is unset it defaults to off whenever `APP_MODE=public-research`, which is the case in production. With the flag off:
+
+- every request resolves to the live workspace, even with an old training-mode cookie;
+- `/api/mode` refuses to switch to training;
+- the mode switch and "Try the fictional exercise" are hidden;
+- `/` goes straight to the live terminal.
+
+Fictional examples were removed from terminal help, chips, Getting started and Help. They now point at live sources: earthquakes, NWS warnings, recalls, CVEs, domains and federal contracts. The training dataset and its tests stay in the repository (local/dev default) but are unreachable on this deployment.
